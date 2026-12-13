@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Cubby")]
 [assembly: AssemblyProduct("Cubby")]
 [assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 class Item
 {
@@ -777,7 +777,12 @@ class FolderForm : Form, IGlassHost, IDecoHost
     }
 
     public static float S = 1f;   // DPI scale
-    const int Cols = 4, MaxRows = 4;
+    int Cols = 4;
+    const int MaxRows = 4;
+    internal FolderAppearance appearance = new FolderAppearance();
+    readonly FolderResizeGrip resizeGrip = new FolderResizeGrip();
+    bool layoutReady, layingOut;
+    readonly bool isolated;
 
     readonly string id, cfgPath, dataDir;
     string filePath;   // set when this folder is a .appfolder file (e.g. on the Desktop)
@@ -806,11 +811,12 @@ class FolderForm : Form, IGlassHost, IDecoHost
     int TileW { get { return Px(88); } }
     int TileH { get { return Px(104); } }
 
-    public FolderForm(string id, string filePath)
+    public FolderForm(string id, string filePath, string isolatedDataDirectory = null)
     {
         this.id = id;
         this.filePath = filePath;
-        dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Prysm Folder"); // legacy data compatibility
+        isolated = isolatedDataDirectory != null;
+        dataDir = isolatedDataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Prysm Folder"); // legacy data compatibility
         Directory.CreateDirectory(dataDir);
         cfgPath = Path.Combine(dataDir, id + ".txt");
 
@@ -867,8 +873,15 @@ class FolderForm : Form, IGlassHost, IDecoHost
             c.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) ShowBackgroundMenu(); };
         }
 
+        resizeGrip.BeginSizing = BeginFolderResize;
+        resizeGrip.FinishSizing = () => OnResizeEnd(EventArgs.Empty);
+        resizeGrip.AccessibleName = "Resize folder";
+        Controls.Add(resizeGrip);
         BuildMenus();
         LoadConfig();
+        MinimumSize = new Size(Px(240), Px(184));
+        MaximumSize = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
+        layoutReady = true;
         Rebuild();
         PositionNearCursor();
     }
@@ -902,6 +915,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
         base.OnSizeChanged(e);
         if (BackdropAlive) backdrop.Bounds = Bounds;
         if (Region != null) Region = RoundRegion();
+        if (layoutReady && !layingOut) LayoutFolder();
     }
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
@@ -1112,6 +1126,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
             int eq = line.IndexOf('=');
             if (eq < 0) continue;
             string k = line.Substring(0, eq), v = line.Substring(eq + 1);
+            appearance.Read(k, v);
             if (k == "title") { if (filePath == null) title = v; }
             else if (k == "item")
             {
@@ -1129,15 +1144,16 @@ class FolderForm : Form, IGlassHost, IDecoHost
         MergeChangesFromFile();
         var sb = new StringBuilder();
         sb.AppendLine("title=" + title);
+        appearance.Write(sb);
         sb.AppendLine("iconlook=" + Theme.LookSig);   // which look the icon was drawn in (see RefreshAllIcons)
         foreach (var it in items) sb.AppendLine(ItemLine(it));
         if (filePath != null)
         {
             try
             {
-                WriteFolderFile(filePath, RenderPreview(items, 256), sb.ToString());
+                WriteFolderFile(filePath, RenderFolderPreview(256), sb.ToString());
                 loadedStamp = File.GetLastWriteTimeUtc(filePath);
-                Native.NotifyFileChanged(filePath);
+                if (!isolated) Native.NotifyFileChanged(filePath);
             }
             catch (Exception ex) { MessageBox.Show(this, "Couldn't save folder:\n" + ex.Message, Installer.AppName);}
             return;
@@ -1205,33 +1221,76 @@ class FolderForm : Form, IGlassHost, IDecoHost
         grid.SuspendLayout();
         foreach (Control c in grid.Controls) c.Dispose();
         grid.Controls.Clear();
-
-        int n = items.Count + 1;
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < items.Count + 1; i++)
         {
-            var t = new Tile { Item = i < items.Count ? items[i] : null, Font = Font, Size = new Size(TileW, TileH) };
-            t.Location = new Point((i % Cols) * TileW, (i / Cols) * TileH);
-            WireTile(t);
-            grid.Controls.Add(t);
+            var tile = new Tile { Item = i < items.Count ? items[i] : null, Font = Font, Size = new Size(TileW, TileH) };
+            WireTile(tile); grid.Controls.Add(tile);
         }
         grid.ResumeLayout();
-
-        int rows = Math.Max(1, (n + Cols - 1) / Cols);
-        int visRows = Math.Min(rows, MaxRows);
-        int pad = Px(14), head = Px(56), btn = Px(28);
-        int scrollW = rows > MaxRows ? SystemInformation.VerticalScrollBarWidth : 0;
-        grid.SetBounds(pad, head, Cols * TileW + scrollW, visRows * TileH);
-        // header: name on the left (click to rename), settings gear and close X on the right
-        closeBtn.SetBounds(grid.Right - btn - Px(4), Px(16), btn, btn);
-        gearBtn.SetBounds(closeBtn.Left - btn - Px(8), Px(16), btn, btn);
-        int th = titleBox.PreferredHeight;
-        titleBox.SetBounds(pad + Px(8), Px(16) + (btn - th) / 2, gearBtn.Left - pad - Px(18), th);
-        titleRect = new Rectangle(titleBox.Left, Px(16), titleBox.Width, btn);
-        ClientSize = new Size(grid.Right + pad, grid.Bottom + pad);
-        Invalidate();
-        RequestDecos();
+        int rows = Math.Max(1, Math.Min(MaxRows, (items.Count + 4) / 4));
+        var automatic = new Size(4 * TileW + Px(28) + SystemInformation.VerticalScrollBarWidth, Px(80) + rows * TileH);
+        ClientSize = appearance.WindowSize(automatic, MaximumSize, S);
+        LayoutFolder();
         SetFormIcon();
     }
+
+    void LayoutFolder()
+    {
+        if (!layoutReady || layingOut) return;
+        layingOut = true;
+        try
+        {
+            int pad = Px(14), head = Px(56), btn = Px(28);
+            grid.AutoScrollPosition = Point.Empty;
+            grid.SetBounds(pad, head, Math.Max(TileW, ClientSize.Width - 2 * pad), Math.Max(TileH, ClientSize.Height - head - Px(24)));
+            Cols = Math.Max(2, (grid.Width - SystemInformation.VerticalScrollBarWidth) / TileW);
+            for (int i = 0; i < grid.Controls.Count; i++) grid.Controls[i].SetBounds((i % Cols) * TileW, (i / Cols) * TileH, TileW, TileH);
+            int rows = (grid.Controls.Count + Cols - 1) / Cols;
+            grid.AutoScrollMinSize = new Size(0, rows * TileH);
+            closeBtn.SetBounds(ClientSize.Width - pad - btn - Px(4), Px(16), btn, btn);
+            gearBtn.SetBounds(closeBtn.Left - btn - Px(8), Px(16), btn, btn);
+            int th = titleBox.PreferredHeight;
+            titleBox.SetBounds(pad + Px(8), Px(16) + (btn - th) / 2, Math.Max(Px(40), gearBtn.Left - pad - Px(18)), th);
+            titleRect = new Rectangle(titleBox.Left, Px(16), titleBox.Width, btn);
+            resizeGrip.SetBounds(ClientSize.Width - Px(25), ClientSize.Height - Px(23), Px(18), Px(18));
+            resizeGrip.BringToFront();
+        }
+        finally { layingOut = false; }
+        Invalidate(); RequestDecos();
+    }
+
+    void BeginFolderResize()
+    {
+        OnResizeBegin(EventArgs.Empty);
+    }
+    protected override void OnResizeBegin(EventArgs e) { busy = true; Interacted = true; base.OnResizeBegin(e); }
+    protected override void OnResizeEnd(EventArgs e)
+    {
+        base.OnResizeEnd(e);
+        appearance.Width = (int)Math.Round(ClientSize.Width / S);
+        appearance.Height = (int)Math.Round(ClientSize.Height / S);
+        busy = false;
+        Save();
+    }
+    internal void ApplyAppearance(FolderAppearance value)
+    {
+        appearance = value.Copy();
+        Rebuild(); Save();
+        var area = Screen.FromControl(this).WorkingArea;
+        Left = Math.Max(area.Left, Math.Min(Left, area.Right - Width));
+        Top = Math.Max(area.Top, Math.Min(Top, area.Bottom - Height));
+    }
+    public void ShowFolderAppearance()
+    {
+        busy = true; Interacted = true;
+        try
+        {
+            using (var dialog = new FolderAppearanceDialog(appearance, new Size((int)(ClientSize.Width / S), (int)(ClientSize.Height / S)), () => RenderPreview(items, 72)))
+                if (dialog.ShowDialog(this) == DialogResult.OK) ApplyAppearance(dialog.Result);
+        }
+        finally { busy = false; if (!IsDisposed) Activate(); }
+    }
+    Bitmap RenderFolderPreview(int size) { return appearance.CustomIcon(size) ?? RenderPreview(items, size); }
 
     void WireTile(Tile t)
     {
@@ -1376,6 +1435,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
         m.Add("Add a website...", '', AddWebsite);
         if (filePath == null)
             m.Add("Put a shortcut on the Desktop", '', () => CreateDesktopShortcut(id, title));
+        m.Add("Folder size and icon...", '\uE790', ShowFolderAppearance);
         m.Add("Create another folder...", '', NewFolder);
         m.AddSeparator();
         m.Add("Close", '', Close, true);
@@ -1508,7 +1568,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
             busy = false;
             settingsClosedAt = DateTime.Now;
             if (settingsCard == card) settingsCard = null;
-            if (!IsDisposed) BeginInvoke((Action)CloseIfClickedAway);   // clicked away from both: close the folder too
+            if (!IsDisposed) BeginInvoke(card.OpenAppearance ? (Action)ShowFolderAppearance : (Action)CloseIfClickedAway);
         };
         card.Show(this);
         card.Activate();
@@ -1861,7 +1921,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
     {
         try
         {
-            WriteIco(Path.Combine(dataDir, id + ".ico"), RenderPreview(items, 256));
+            WriteIco(Path.Combine(dataDir, id + ".ico"), RenderFolderPreview(256));
             Native.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
         }
         catch { }
@@ -1914,7 +1974,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
     void SetFormIcon()
     {
         Icon made;
-        using (var big = RenderPreview(items, 64))
+        using (var big = RenderFolderPreview(64))
         using (var small = new Bitmap(big, 32, 32))
         {
             IntPtr h = small.GetHicon();
@@ -2251,7 +2311,8 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
     readonly FolderForm folder;
     readonly Action<bool> setLook;
     GlassBackdrop glass;
-    Rectangle animRow, animToggle;
+    Rectangle animRow, animToggle, appearanceButton;
+    public bool OpenAppearance;
     const int RowsShift = 50;   // everything below the Animations row moves down by this much
     Rectangle hoverRow, toggleRect, segGlass, segSolid, seg2, seg3, segRound, segSharp;
     int hot = -1;   // 0 hover row, 1 See-through, 2 Solid, 3 icon 2x2, 4 icon 3x3, 5 Rounded, 6 Sharper, 8 animations
@@ -2273,7 +2334,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         BackColor = Theme.Bg;
         TransparencyKey = Theme.Key;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
-        ClientSize = new Size(Px(292), Px(344 + RowsShift));
+        ClientSize = new Size(Px(292), Px(410 + RowsShift));
         int pad = Px(14);
         hoverRow = new Rectangle(pad - Px(6), Px(46), ClientSize.Width - 2 * pad + Px(12), Px(48));
         toggleRect = new Rectangle(ClientSize.Width - pad - Px(40), hoverRow.Y + (hoverRow.Height - Px(20)) / 2, Px(40), Px(20));
@@ -2289,6 +2350,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         int cornerY = Px(290 + D);
         segRound = new Rectangle(pad, cornerY, half, segH);
         segSharp = new Rectangle(pad + half, cornerY, ClientSize.Width - 2 * pad - half, segH);
+        appearanceButton = new Rectangle(pad, Px(352 + D), ClientSize.Width - 2 * pad, Px(36));
         Cursor = Cursors.Hand;
     }
 
@@ -2375,7 +2437,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
     {
         return hoverRow.Contains(p) ? 0 : segGlass.Contains(p) ? 1 : segSolid.Contains(p) ? 2
              : seg2.Contains(p) ? 3 : seg3.Contains(p) ? 4
-             : segRound.Contains(p) ? 5 : segSharp.Contains(p) ? 6 : animRow.Contains(p) ? 8 : -1;
+             : segRound.Contains(p) ? 5 : segSharp.Contains(p) ? 6 : animRow.Contains(p) ? 8 : appearanceButton.Contains(p) ? 9 : -1;
     }
 
     protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); SetHot(HitTest(e.Location)); }
@@ -2408,6 +2470,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
                 break;
             case 5: if (Theme.Sharp) { Close(); folder.SetCorners(false); } break;
             case 6: if (!Theme.Sharp) { Close(); folder.SetCorners(true); } break;
+            case 9: OpenAppearance = true; Close(); break;
             case 8:
                 Settings.Animations = !Settings.Animations;
                 Invalidate();
@@ -2458,6 +2521,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         FolderForm.DrawLabel(g, "Corners", small, new Rectangle(pad, Px(264 + D), Width - 2 * pad, Px(20)), Theme.Dim, false);
         SegmentText(g, segRound, "Rounded", !Theme.Sharp);
         SegmentText(g, segSharp, "Sharper", Theme.Sharp);
+        TextAt(g, "Folder size and icon...", font, appearanceButton, Theme.Fg);
 
     }
 
@@ -2483,6 +2547,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         Segments(list, segGlass, segSolid, Theme.Glass, 1);
         Segments(list, seg2, seg3, !Theme.Grid3, 3);
         Segments(list, segRound, segSharp, !Theme.Sharp, 5);
+        list.Add(Deco.Box(appearanceButton, Px(10), hot == 9 ? Theme.Ink12 : Theme.Ink08));
     }
 
     // Windows 11 toggle switch, in Prism's accent
