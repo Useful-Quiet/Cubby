@@ -1045,7 +1045,12 @@ class FolderForm : Form, IGlassHost, IDecoHost
         if (hash >= 0) { itemId = v.Substring(hash + 2); v = v.Substring(0, hash); }
         int bar = v.LastIndexOf('|');
         string p = bar >= 0 ? v.Substring(0, bar) : v;
-        return new Item { Path = p, Label = bar >= 0 ? v.Substring(bar + 1) : DefaultLabel(p), Id = itemId };
+        string label = bar >= 0 ? v.Substring(bar + 1) : DefaultLabel(p);
+        string managed = p;
+        try { managed = ManagedShortcuts.Import(p); }
+        catch (Exception ex) { HoverWatcher.Log("Could not protect shortcut " + p + ": " + ex.Message); }
+        if (!string.Equals(managed, p, StringComparison.OrdinalIgnoreCase)) itemId = null;
+        return new Item { Path = managed, Label = label, Id = itemId };
     }
 
     static string ItemLine(Item it)
@@ -1573,9 +1578,16 @@ class FolderForm : Form, IGlassHost, IDecoHost
         foreach (var p in paths)
         {
             if (IsThisFolder(p)) continue;   // not itself
-            removedPaths.Remove(p);
-            if (items.Exists(x => string.Equals(x.Path, p, StringComparison.OrdinalIgnoreCase))) continue;
-            var it = new Item { Path = p, Label = DefaultLabel(p), Icon = Native.GetIcon(p), Id = FileTracker.IdOf(p) };
+            string managed;
+            try { managed = ManagedShortcuts.Import(p); }
+            catch (Exception ex)
+            {
+                ShowNote("Couldn't save a managed copy of this shortcut. It was not added:\n" + ex.Message);
+                continue;
+            }
+            removedPaths.Remove(managed);
+            if (items.Exists(x => string.Equals(x.Path, managed, StringComparison.OrdinalIgnoreCase))) continue;
+            var it = new Item { Path = managed, Label = DefaultLabel(p), Icon = Native.GetIcon(managed), Id = FileTracker.IdOf(managed) };
             if (at >= 0 && at <= items.Count) items.Insert(at++, it); else items.Add(it);
         }
         Save(); Rebuild();
@@ -3908,6 +3920,26 @@ static class Installer
     {
         if (!quiet && MessageBox.Show("Uninstall " + AppName + "?\n\nYour folders on the Desktop are kept, but won't open until you install it again.",
                 Installer.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        Dictionary<string, string> restored = null;
+        try
+        {
+            if (ManagedShortcuts.List(ManagedShortcuts.Root).Length > 0)
+            {
+                var choice = quiet ? DialogResult.No : MessageBox.Show(
+                    "Restore managed shortcuts to your desktop before uninstalling?\n\nYes: copy them back, keeping both when names conflict.\nNo: keep the managed copies at:\n" + ManagedShortcuts.Root + "\n\nCancel: keep Prysm Folder installed.",
+                    AppName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (choice == DialogResult.Cancel) return;
+                StopOtherCopies();
+                if (choice == DialogResult.Yes)
+                    restored = ManagedShortcuts.RestoreAll(ManagedShortcuts.Root,
+                        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Shortcut restoration could not finish. Uninstall was cancelled; all managed copies were kept.\n\n" + ex.Message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\" + Ext, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\" + ProgId, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
@@ -3928,7 +3960,13 @@ static class Installer
             { CreateNoWindow = true, UseShellExecute = false });
         }
         catch { }
-        if (!quiet) MessageBox.Show(AppName + " was uninstalled.", Installer.AppName);
+        if (restored != null)
+        {
+            try { ManagedShortcuts.CleanupRestored(ManagedShortcuts.Root, restored); }
+            catch (Exception ex) { MessageBox.Show("Shortcuts were restored. Some managed backup files were kept:\n" + ManagedShortcuts.Root + "\n\n" + ex.Message, AppName); }
+        }
+        if (!quiet) MessageBox.Show(AppName + " was uninstalled." +
+            (Directory.Exists(ManagedShortcuts.Root) ? "\n\nManaged backup files remain at:\n" + ManagedShortcuts.Root : ""), Installer.AppName);
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
