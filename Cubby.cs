@@ -1,7 +1,8 @@
 // Personal build: update UI, background checks, downloads and update commands removed.
 // Custom app icon embedded; original MIT copyright retained in LICENSE.
-// AppFolder - a phone-style app folder for the Windows desktop.
-// Build with build.bat (uses the C# compiler that ships with Windows; nothing to install).
+// Cubby - phone-style app folders for the Windows desktop.
+// Derived from Prysm Folder by Peteboii (MIT). See LICENSE and NOTICE.md.
+// Build with build.ps1 (Windows .NET Framework compiler).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -16,6 +17,12 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+
+[assembly: AssemblyTitle("Cubby")]
+[assembly: AssemblyProduct("Cubby")]
+[assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
+[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyFileVersion("0.1.0.0")]
 
 class Item
 {
@@ -803,7 +810,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
     {
         this.id = id;
         this.filePath = filePath;
-        dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Installer.AppName);
+        dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Prysm Folder"); // legacy data compatibility
         Directory.CreateDirectory(dataDir);
         cfgPath = Path.Combine(dataDir, id + ".txt");
 
@@ -1399,7 +1406,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
         AddPaths(new[] { u.ToString() }, -1);
     }
 
-    // A small message in Prysm's style (instead of a Windows message box)
+    // A small message in Cubby's style (instead of a Windows message box)
     void ShowNote(string text)
     {
         var m = new PrismMenu(this);
@@ -1450,7 +1457,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
         m.Show(this);
     }
 
-    // The gear: Prysm's settings card, just below it, right-aligned with it.
+    // The gear: Cubby's settings card, just below it, right-aligned with it.
     public void TestShowSettings() { ShowSettings(); }   // for the edge self-test
 
     // ---- for the demo GIF: pose states and find where things are (client coordinates) ----
@@ -2185,7 +2192,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
 
     string Prompt(string caption, string label, string value)
     {
-        // Prysm's own text box card, centred over the folder
+        // Cubby's own text box card, centred over the folder
         using (var f = new PromptCard(this, caption, label, value))
         {
             f.Location = new Point(Left + (Width - f.Width) / 2, Top + Px(60));
@@ -2519,7 +2526,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
 
 }
 
-// Base for Prysm's little popups (menus, the rename box): a borderless Prism card on the same
+// Base for Cubby's little popups (menus, the rename box): a borderless Prism card on the same
 // glass as the folder (or the solid panel), rounded corners, quick fade/shrink in and out.
 abstract class PrismPopup : Form, IGlassHost, IFolderChild, IDecoHost
 {
@@ -2657,7 +2664,7 @@ abstract class PrismPopup : Form, IGlassHost, IFolderChild, IDecoHost
     }
 }
 
-// Prysm's right-click menus: rows with Windows 11 icons, separators, and a red "Remove".
+// Cubby's right-click menus: rows with Windows 11 icons, separators, and a red "Remove".
 class PrismMenu : PrismPopup
 {
     class Entry { public string Text; public char Glyph; public Action Do; public bool Separator, Danger; public Rectangle Bounds; }
@@ -2766,7 +2773,7 @@ class PrismMenu : PrismPopup
     }
 }
 
-// Prysm's text box popup (Rename, Add website, New folder): a Prism card with a field and two pill buttons.
+// Cubby's text box popup (Rename, Add website, New folder): a Prism card with a field and two pill buttons.
 class PromptCard : PrismPopup
 {
     readonly TextBox box = new TextBox();
@@ -3634,12 +3641,12 @@ static class HoverWatcher
         File.WriteAllText(outFile, sb.ToString());
     }
 
-    // %TEMP%\PrysmFolder.log: when the helper starts/stops, and any errors (kept small)
+    // %TEMP%\Cubby.log: when the helper starts/stops, and any errors (kept small)
     public static void Log(string text)
     {
         try
         {
-            string f = Path.Combine(Path.GetTempPath(), "PrysmFolder.log");
+            string f = Path.Combine(Path.GetTempPath(), "Cubby.log");
             if (File.Exists(f) && new FileInfo(f).Length > 512 * 1024) File.Delete(f);
             File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + text + "\r\n");
         }
@@ -3775,24 +3782,27 @@ static class HoverWatcher
     }
 }
 
-// Installs for the current user: copies the exe to %LOCALAPPDATA%\Programs\Prysm Folder and
-// registers the .appfolder file type so "Prysm Folder" shows up under right-click > New.
+// Installs for the current user: copies the exe to %LOCALAPPDATA%\Programs\Cubby and
+// registers the .appfolder file type so "Cubby" shows up under right-click > New.
 // (Internal names - the .appfolder extension, settings key, file type id - stay as they were
 // so folders made before the rename keep working.)
 static class Installer
 {
-    public const string AppName = "Prysm Folder";
+    public const string AppName = "Cubby";
     public const string Ext = ".appfolder";
     const string ProgId = "AppFolder.Folder";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PrysmFolder";
+    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Cubby";
     const string OldUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppFolder";
-    const string RunValue = "Prysm Folder", OldRunValue = "AppFolder";
+    const string RunValue = "Cubby", OldRunValue = "AppFolder";
+    const string PreviousRunValue = "Prysm Folder";
+    const string PreviousUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PrysmFolder";
+    static string PreviousDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Prysm Folder"); } }
     static string OldDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "AppFolder"); } }
     static readonly string[] BackgroundKeys = {
         @"Software\Classes\DesktopBackground\Shell\AppFolder.New",
         @"Software\Classes\Directory\Background\shell\AppFolder.New" };
 
-    // Makes "New Prysm Folder.appfolder" (or "... (2)") in dir and returns its path.
+    // Makes "New Cubby.appfolder" (or "... (2)") in dir and returns its path.
     public static string CreateFolderFile(string dir, string name)
     {
         if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
@@ -3811,7 +3821,7 @@ static class Installer
     }
     public static string Exe { get { return Path.Combine(Dir, AppName + ".exe"); } }
 
-    // The empty folder that New > Prysm Folder copies, drawn in the current look.
+    // The empty folder that New > Cubby copies, drawn in the current look.
     public static void WriteTemplate()
     {
         if (!Directory.Exists(Dir)) return;
@@ -3842,7 +3852,7 @@ static class Installer
             string template = Path.Combine(Dir, "Template" + Ext);
             WriteTemplate();
             string ico = Ico;
-            using (var iconResource = Assembly.GetExecutingAssembly().GetManifestResourceStream("PrysmCustomIcon"))
+            using (var iconResource = Assembly.GetExecutingAssembly().GetManifestResourceStream("CubbyIcon"))
             using (var iconFile = File.Create(ico))
             {
                 if (iconResource == null) throw new InvalidOperationException("Embedded app icon is missing.");
@@ -3874,7 +3884,7 @@ static class Installer
                     using (var dh = k.CreateSubKey(@"shellex\DropHandler")) dh.SetValue("", "{86C86720-42A0-1069-A2E8-08002B30309D}");
                 }
             }
-            // Top-level "New Prysm Folder" item when right-clicking the Desktop or a folder's empty space.
+            // Top-level "New Cubby" item when right-clicking the Desktop or a folder's empty space.
             foreach (string bg in BackgroundKeys)
                 using (var k = Registry.CurrentUser.CreateSubKey(bg))
                 {
@@ -3926,7 +3936,7 @@ static class Installer
             if (ManagedShortcuts.List(ManagedShortcuts.Root).Length > 0)
             {
                 var choice = quiet ? DialogResult.No : MessageBox.Show(
-                    "Restore managed shortcuts to your desktop before uninstalling?\n\nYes: copy them back, keeping both when names conflict.\nNo: keep the managed copies at:\n" + ManagedShortcuts.Root + "\n\nCancel: keep Prysm Folder installed.",
+                    "Restore managed shortcuts to your desktop before uninstalling?\n\nYes: copy them back, keeping both when names conflict.\nNo: keep the managed copies at:\n" + ManagedShortcuts.Root + "\n\nCancel: keep Cubby installed.",
                     AppName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (choice == DialogResult.Cancel) return;
                 StopOtherCopies();
@@ -3945,8 +3955,9 @@ static class Installer
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
         foreach (string bg in BackgroundKeys)
             try { Registry.CurrentUser.DeleteSubKeyTree(bg, false); } catch { }
-        try { using (var run = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (run != null) { run.DeleteValue(RunValue, false); run.DeleteValue(OldRunValue, false); } } catch { }
+        try { using (var run = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (run != null) { run.DeleteValue(RunValue, false); run.DeleteValue(OldRunValue, false); run.DeleteValue(PreviousRunValue, false); } } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(OldUninstallKey, false); } catch { }
+        try { Registry.CurrentUser.DeleteSubKeyTree(PreviousUninstallKey, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\AppFolder", false); } catch { }
         StopOtherCopies();
         using (var k = Registry.LocalMachine.OpenSubKey(@"Software\Classes\" + ProgId))
@@ -3975,6 +3986,16 @@ static class Installer
     static bool RemoveOldInstall()
     {
         bool any = false;
+        try { using (var run = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (run != null && run.GetValue(PreviousRunValue) != null) { run.DeleteValue(PreviousRunValue, false); any = true; } } catch { }
+        try { using (var k = Registry.CurrentUser.OpenSubKey(PreviousUninstallKey)) if (k != null) any = true; Registry.CurrentUser.DeleteSubKeyTree(PreviousUninstallKey, false); } catch { }
+        // Remove only known files from the prior install, never personal data or a whole tree.
+        if (Directory.Exists(PreviousDir))
+        {
+            any = true;
+            foreach (string name in new[] { "Prysm Folder.exe", "Prysm Folder.ico", "Template.appfolder" })
+                try { File.Delete(Path.Combine(PreviousDir, name)); } catch { }
+            try { if (Directory.GetFileSystemEntries(PreviousDir).Length == 0) Directory.Delete(PreviousDir); } catch { }
+        }
         try { using (var run = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (run != null && run.GetValue(OldRunValue) != null) { run.DeleteValue(OldRunValue, false); any = true; } } catch { }
         try { using (var k = Registry.CurrentUser.OpenSubKey(OldUninstallKey)) if (k != null) any = true; Registry.CurrentUser.DeleteSubKeyTree(OldUninstallKey, false); } catch { }
         if (Directory.Exists(OldDir) && !string.Equals(Path.GetFullPath(OldDir), Path.GetFullPath(Dir), StringComparison.OrdinalIgnoreCase))
@@ -3994,14 +4015,14 @@ static class Installer
     static void StopOtherCopies()
     {
         int me = Process.GetCurrentProcess().Id;
-        foreach (string name in new[] { AppName, "AppFolder" })
+        foreach (string name in new[] { AppName, "Prysm Folder", "AppFolder" })
             foreach (var p in Process.GetProcessesByName(name))
             {
                 try
                 {
                     if (p.Id == me) continue;
                     string f = p.MainModule.FileName;
-                    if (f.StartsWith(Dir + "\\", StringComparison.OrdinalIgnoreCase) || f.StartsWith(OldDir + "\\", StringComparison.OrdinalIgnoreCase))
+                    if (f.StartsWith(Dir + "\\", StringComparison.OrdinalIgnoreCase) || f.StartsWith(OldDir + "\\", StringComparison.OrdinalIgnoreCase) || f.StartsWith(PreviousDir + "\\", StringComparison.OrdinalIgnoreCase))
                     { p.Kill(); p.WaitForExit(3000); }
                 }
                 catch { }
@@ -4427,7 +4448,7 @@ static class GifWriter
     }
 }
 
-// Draws the README pictures ("Prysm Folder.exe" --promo <folder>): the app at 2x over a generated
+// Draws the README pictures ("Cubby.exe" --promo <folder>): the app at 2x over a generated
 // wallpaper, with the see-through glass recreated in the image (blur, Prism tint, sheen, rim),
 // so no real screen needs capturing. Also makes the app icon.
 static class Promo
@@ -4437,7 +4458,7 @@ static class Promo
     public static void Run(string outDir)
     {
         Directory.CreateDirectory(outDir);
-        tmp = Path.Combine(Path.GetTempPath(), "PrysmPromo");
+        tmp = Path.Combine(Path.GetTempPath(), "CubbyPromo");
         Directory.CreateDirectory(tmp);
         FolderForm.S = 2f; Theme.FontScale = 2f; Native.Jumbo = true; Theme.Grid3 = true; Theme.Sharp = false;
         Decor.Disabled = true;   // the pictures are drawn without the glass layer: controls paint their own shapes
@@ -4468,7 +4489,7 @@ static class Promo
         using (var icon = AppIcon(256))
         {
             icon.Save(Path.Combine(outDir, "icon.png"), ImageFormat.Png);
-            FolderForm.WriteIco(Path.Combine(outDir, "PrysmFolder.ico"), AppIcon(256));
+            FolderForm.WriteIco(Path.Combine(outDir, "Cubby.ico"), AppIcon(256));
         }
     }
 
@@ -4722,13 +4743,13 @@ static class Promo
         }
     }
 
-    // ================= the demo GIF ("Prysm Folder.exe" --demo out.gif) =================
+    // ================= the demo GIF ("Cubby.exe" --demo out.gif) =================
     // An 8-second session drawn frame by frame with the app's own rendering and its real
     // animation timings: point at a folder (it springs open), hover the apps, right-click for the
     // menu, open settings and switch to Solid, then click away (it closes).
     public static void Demo(string outGif)
     {
-        tmp = Path.Combine(Path.GetTempPath(), "PrysmPromo");
+        tmp = Path.Combine(Path.GetTempPath(), "CubbyPromo");
         Directory.CreateDirectory(tmp);
         FolderForm.S = 1.25f; Theme.FontScale = 1.25f; Native.Jumbo = true; Theme.Grid3 = true; Theme.Sharp = false;
         Decor.Disabled = true;
@@ -5031,7 +5052,7 @@ static class Promo
             using (var titleFont = new Font(Theme.UiFont(1f, FontStyle.Bold, true).FontFamily, 54f, FontStyle.Bold, GraphicsUnit.Pixel))
             using (var tagFont = new Font(Theme.UiFont(1f).FontFamily, 26f, FontStyle.Regular, GraphicsUnit.Pixel))
             {
-                const string name = "Prysm Folder";
+                const string name = "Cubby";
                 var ns = g.MeasureString(name, titleFont);
                 int icon = 76, gap = 22;
                 float rowW = icon + gap + ns.Width, x0 = (W - rowW) / 2f, y0 = 46;
@@ -5303,7 +5324,7 @@ static class Program
         {
             // Self-test: a real folder with its settings card over stripes; saves the card zoomed 4x
             Theme.Load();
-            string dir = Path.Combine(Path.GetTempPath(), "PrysmEdge");
+            string dir = Path.Combine(Path.GetTempPath(), "CubbyEdge");
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, "Edge" + Installer.Ext);
             FolderForm.WriteFolderFile(file, FolderForm.RenderPreview(new List<Item>(), 256),
