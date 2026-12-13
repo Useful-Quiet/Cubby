@@ -1,0 +1,9 @@
+*.exe
+*.pdb
+*.zip
+*.tmp
+*.error.txt
+SHA256SUMS.txt
+managed-tests-*/
+test-output/
+dist/

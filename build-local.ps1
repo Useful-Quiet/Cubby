@@ -1,0 +1,14 @@
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $compilerPath = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (!(Test-Path -LiteralPath $compilerPath)) {
+        $compilerPath = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+    }
+    $metadataDir = Join-Path $env:WINDIR 'System32\WinMetadata'
+    & $compilerPath /nologo /target:winexe /optimize+ /nowarn:1690,162,649 '/out:PrysmFolder-1.3.3-local.exe' "/r:$metadataDir\Windows.Foundation.winmd" "/r:$metadataDir\Windows.UI.winmd" /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Numerics.dll /r:System.Numerics.Vectors.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll /r:System.Management.dll PrysmFolder.cs
+    if ($LASTEXITCODE -ne 0) { throw "Compiler failed with exit code $LASTEXITCODE" }
+    Write-Output 'Build succeeded. The app has not been launched or installed.'
+} finally {
+    Pop-Location
+}
