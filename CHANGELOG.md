@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Integrate folder controls into the original glass settings, using General and This Cubby tabs.
+- Remove the separate native appearance dialog.
+- Add larger closed 2×2 and 3×3 desktop tiles, with dragging and saved positions.
+- Keep the original desktop file accessible underneath each tile for helper-stop recovery.
+- Separate the closed desktop footprint from the per-folder preview grid.
+- Show the selected 2×2 or 3×3 preview grid regardless of the number of apps.
+- Keep custom/live icon choices and open-window dimensions in the same settings surface.
+- Pass isolated desktop-child, rendering, persistence and shortcut tests.
+
 ## 0.2.0
 
 - Resize each folder window with a lower-right grip or saved width and height.

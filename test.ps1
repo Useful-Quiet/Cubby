@@ -12,7 +12,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Shortcut tests failed' }
     $metadataDir = Join-Path $env:WINDIR 'System32\WinMetadata'
     $featureExe = Join-Path $testDir 'FolderFeatureTests.exe'
-    & $compilerPath /nologo /target:exe /main:FolderFeatureTests "/out:$featureExe" /resource:AppIcon.ico,CubbyIcon /nowarn:1690,162,649 "/r:$metadataDir\Windows.Foundation.winmd" "/r:$metadataDir\Windows.UI.winmd" /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Numerics.dll /r:System.Numerics.Vectors.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll /r:System.Management.dll Cubby.cs ManagedShortcuts.cs FolderAppearance.cs FolderFeatureTests.cs
+    & $compilerPath /nologo /target:exe /main:FolderFeatureTests "/out:$featureExe" /resource:AppIcon.ico,CubbyIcon /nowarn:1690,162,649 "/r:$metadataDir\Windows.Foundation.winmd" "/r:$metadataDir\Windows.UI.winmd" /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Numerics.dll /r:System.Numerics.Vectors.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll /r:System.Management.dll Cubby.cs ManagedShortcuts.cs FolderAppearance.cs UnifiedSettings.cs DesktopTiles.cs FolderFeatureTests.cs
     if ($LASTEXITCODE -ne 0) { throw 'Folder appearance test compilation failed' }
     & $featureExe $testDir
     if ($LASTEXITCODE -ne 0) { throw 'Folder appearance tests failed' }

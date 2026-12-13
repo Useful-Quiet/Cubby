@@ -11,8 +11,11 @@ using System.Windows.Forms;
 class FolderAppearance
 {
     public int Width, Height; // logical pixels; zero means automatic sizing
+    public int TileSize; // 0: normal desktop icon; 2/3: desktop tile footprint
+    public int TileX = int.MinValue, TileY = int.MinValue;
+    public int PreviewColumns; // zero inherits the previous global preference
     public string IconPng = "";
-    public FolderAppearance Copy() { return new FolderAppearance { Width = Width, Height = Height, IconPng = IconPng }; }
+    public FolderAppearance Copy() { return new FolderAppearance { Width = Width, Height = Height, IconPng = IconPng, TileSize = TileSize, TileX = TileX, TileY = TileY, PreviewColumns = PreviewColumns }; }
 
     public void Read(string key, string value)
     {
@@ -20,11 +23,19 @@ class FolderAppearance
         if (key == "windowwidth" && int.TryParse(value, out number)) Width = number > 0 ? Math.Max(240, Math.Min(1600, number)) : 0;
         if (key == "windowheight" && int.TryParse(value, out number)) Height = number > 0 ? Math.Max(184, Math.Min(1200, number)) : 0;
         if (key == "customicon" && value.Length <= 512 * 1024) IconPng = value;
+        if (key == "tilesize" && int.TryParse(value, out number)) TileSize = number == 2 || number == 3 ? number : 0;
+        if (key == "tilex" && int.TryParse(value, out number)) TileX = number;
+        if (key == "tiley" && int.TryParse(value, out number)) TileY = number;
+        if (key == "previewcolumns" && int.TryParse(value, out number)) PreviewColumns = number == 2 || number == 3 ? number : 0;
     }
     public void Write(StringBuilder text)
     {
         text.AppendLine("windowwidth=" + Width);
         text.AppendLine("windowheight=" + Height);
+        text.AppendLine("tilesize=" + TileSize);
+        if (TileX != int.MinValue) text.AppendLine("tilex=" + TileX);
+        if (TileY != int.MinValue) text.AppendLine("tiley=" + TileY);
+        if (PreviewColumns != 0) text.AppendLine("previewcolumns=" + PreviewColumns);
         if (!string.IsNullOrEmpty(IconPng)) text.AppendLine("customicon=" + IconPng);
     }
 
@@ -102,76 +113,6 @@ class FolderAppearance
                 using (var bitmap = icon.ToBitmap()) return Encode(bitmap);
             }
         }
-    }
-}
-
-class FolderAppearanceDialog : Form
-{
-    public FolderAppearance Result;
-    readonly NumericUpDown widthBox = new NumericUpDown(), heightBox = new NumericUpDown();
-    readonly CheckBox automatic = new CheckBox();
-    readonly PictureBox preview = new PictureBox();
-    readonly Label iconLabel = new Label();
-    readonly Func<Bitmap> livePreview;
-    public FolderAppearanceDialog(FolderAppearance value, Size current, Func<Bitmap> livePreview)
-    {
-        Result = value.Copy(); this.livePreview = livePreview;
-        Text = "Folder size and icon"; FormBorderStyle = FormBorderStyle.FixedDialog;
-        StartPosition = FormStartPosition.CenterParent; MaximizeBox = false; MinimizeBox = false;
-        ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.Dpi; Font = SystemFonts.MessageBoxFont;
-        ClientSize = new Size(390, 384);
-        Controls.Add(new Label { Text = "Folder window size", Left = 18, Top = 18, Width = 350, Height = 22 });
-        automatic.Text = "Size automatically to fit the items"; automatic.SetBounds(18, 46, 350, 24);
-        automatic.Checked = value.Width == 0 && value.Height == 0; Controls.Add(automatic);
-        Controls.Add(new Label { Text = "Width", Left = 18, Top = 84, Width = 55 });
-        Controls.Add(new Label { Text = "Height", Left = 200, Top = 84, Width = 55 });
-        widthBox.Minimum = 240; widthBox.Maximum = 1600; widthBox.Increment = 20; widthBox.SetBounds(76, 80, 100, 26);
-        heightBox.Minimum = 184; heightBox.Maximum = 1200; heightBox.Increment = 20; heightBox.SetBounds(258, 80, 100, 26);
-        widthBox.Value = Math.Max(240, Math.Min(1600, value.Width > 0 ? value.Width : current.Width));
-        heightBox.Value = Math.Max(184, Math.Min(1200, value.Height > 0 ? value.Height : current.Height));
-        Controls.Add(widthBox); Controls.Add(heightBox);
-        automatic.CheckedChanged += (s, e) => { widthBox.Enabled = heightBox.Enabled = !automatic.Checked; };
-        widthBox.Enabled = heightBox.Enabled = !automatic.Checked;
-        Controls.Add(new Label { Text = "You can also drag the folder's lower-right grip.\nSizes are saved separately for each folder.", Left = 18, Top = 116, Width = 350, Height = 40 });
-        Controls.Add(new Label { Text = "Desktop folder icon", Left = 18, Top = 168, Width = 350, Height = 22 });
-        preview.SetBounds(18, 201, 72, 72); preview.SizeMode = PictureBoxSizeMode.Zoom; Controls.Add(preview);
-        iconLabel.SetBounds(108, 199, 265, 30); Controls.Add(iconLabel);
-        var choose = new Button { Text = "Choose image...", Left = 108, Top = 231, Width = 126, Height = 29 };
-        var cubby = new Button { Text = "Use Cubby icon", Left = 240, Top = 231, Width = 132, Height = 29 };
-        var reset = new Button { Text = "Use live preview", Left = 108, Top = 266, Width = 264, Height = 29 };
-        Controls.Add(choose); Controls.Add(cubby); Controls.Add(reset);
-        choose.Click += (s, e) =>
-        {
-            using (var picker = new OpenFileDialog { Title = "Choose a folder icon", Filter = "Icons and images|*.ico;*.png;*.jpg;*.jpeg;*.bmp|All files|*.*" })
-                if (picker.ShowDialog(this) == DialogResult.OK)
-                    try { Result.IconPng = FolderAppearance.ReadIconFile(picker.FileName); RefreshPreview(); }
-                    catch (Exception ex) { MessageBox.Show(this, "Couldn't use that image:\n" + ex.Message, "Cubby", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-        };
-        cubby.Click += (s, e) =>
-        {
-            using (var stream = typeof(FolderAppearanceDialog).Assembly.GetManifestResourceStream("CubbyIcon"))
-                Result.IconPng = FolderAppearance.ReadIco(stream);
-            RefreshPreview();
-        };
-        reset.Click += (s, e) => { Result.IconPng = ""; RefreshPreview(); };
-        Controls.Add(new Label { Text = "The image is saved inside the folder file.", Left = 18, Top = 306, Width = 350, Height = 22 });
-        var save = new Button { Text = "Save", Left = 204, Top = 342, Width = 80, Height = 28 };
-        var cancel = new Button { Text = "Cancel", Left = 292, Top = 342, Width = 80, Height = 28, DialogResult = DialogResult.Cancel };
-        save.Click += (s, e) => { Result.Width = automatic.Checked ? 0 : (int)widthBox.Value; Result.Height = automatic.Checked ? 0 : (int)heightBox.Value; DialogResult = DialogResult.OK; Close(); };
-        Controls.Add(save); Controls.Add(cancel); AcceptButton = save; CancelButton = cancel;
-        RefreshPreview();
-    }
-    void RefreshPreview()
-    {
-        var old = preview.Image;
-        preview.Image = Result.CustomIcon(72) ?? livePreview();
-        if (old != null) old.Dispose();
-        iconLabel.Text = string.IsNullOrEmpty(Result.IconPng) ? "Live preview of the folder's items" : "Custom folder icon";
-    }
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing && preview.Image != null) { var old = preview.Image; preview.Image = null; old.Dispose(); }
-        base.Dispose(disposing);
     }
 }
 

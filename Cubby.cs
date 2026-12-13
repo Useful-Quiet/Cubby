@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Cubby")]
 [assembly: AssemblyProduct("Cubby")]
 [assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 class Item
 {
@@ -1050,6 +1050,8 @@ class FolderForm : Form, IGlassHost, IDecoHost
         if (now == loadedStamp) return;
         foreach (var line in ConfigLines(filePath))
         {
+            if (line.StartsWith("tilex=")) appearance.Read("tilex", line.Substring(6));
+            if (line.StartsWith("tiley=")) appearance.Read("tiley", line.Substring(6));
             if (!line.StartsWith("item=")) continue;
             var it = ParseItem(line.Substring(5));
             if (removedPaths.Contains(it.Path) || items.Exists(x => string.Equals(x.Path, it.Path, StringComparison.OrdinalIgnoreCase))) continue;
@@ -1177,10 +1179,12 @@ class FolderForm : Form, IGlassHost, IDecoHost
             fs.Write(Marker, 0, Marker.Length);
             fs.Write(text, 0, text.Length);
         }
+        FileAttributes? attributes = File.Exists(path) ? (FileAttributes?)File.GetAttributes(path) : null;
         if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+        if (attributes.HasValue) File.SetAttributes(path, attributes.Value);
     }
 
-    static string ReadFolderFileConfig(string path)
+    internal static string ReadFolderFileConfig(string path)
     {
         try
         {
@@ -1280,17 +1284,9 @@ class FolderForm : Form, IGlassHost, IDecoHost
         Left = Math.Max(area.Left, Math.Min(Left, area.Right - Width));
         Top = Math.Max(area.Top, Math.Min(Top, area.Bottom - Height));
     }
-    public void ShowFolderAppearance()
-    {
-        busy = true; Interacted = true;
-        try
-        {
-            using (var dialog = new FolderAppearanceDialog(appearance, new Size((int)(ClientSize.Width / S), (int)(ClientSize.Height / S)), () => RenderPreview(items, 72)))
-                if (dialog.ShowDialog(this) == DialogResult.OK) ApplyAppearance(dialog.Result);
-        }
-        finally { busy = false; if (!IsDisposed) Activate(); }
-    }
-    Bitmap RenderFolderPreview(int size) { return appearance.CustomIcon(size) ?? RenderPreview(items, size); }
+    public void ShowFolderAppearance() { ShowSettings(true); }
+    internal void HoldSettings(bool value) { busy = value; }
+    Bitmap RenderFolderPreview(int size) { return appearance.CustomIcon(size) ?? RenderPreview(items, size, appearance.PreviewColumns > 0 ? appearance.PreviewColumns : Theme.Grid3 ? 3 : 2); }
 
     void WireTile(Tile t)
     {
@@ -1548,12 +1544,12 @@ class FolderForm : Form, IGlassHost, IDecoHost
     SettingsCard settingsCard;
     DateTime settingsClosedAt = DateTime.MinValue;
 
-    void ShowSettings()
+    void ShowSettings(bool folderOptions = false)
     {
-        if (settingsCard != null && !settingsCard.IsDisposed) { settingsCard.Close(); return; }
+        if (settingsCard != null && !settingsCard.IsDisposed) { if (folderOptions) settingsCard.SelectFolderTab(); else settingsCard.Close(); return; }
         if ((DateTime.Now - settingsClosedAt).TotalMilliseconds < 400) return;
         busy = true;
-        var card = new SettingsCard(this, SetLook);
+        var card = new SettingsCard(this, SetLook, folderOptions);
         settingsCard = card;
         card.FormClosing += (s, e) => { settingsClosedAt = DateTime.Now; };
         var gr = gearBtn.RectangleToScreen(gearBtn.ClientRectangle);
@@ -1568,7 +1564,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
             busy = false;
             settingsClosedAt = DateTime.Now;
             if (settingsCard == card) settingsCard = null;
-            if (!IsDisposed) BeginInvoke(card.OpenAppearance ? (Action)ShowFolderAppearance : (Action)CloseIfClickedAway);
+            if (!IsDisposed) BeginInvoke((Action)CloseIfClickedAway);
         };
         card.Show(this);
         card.Activate();
@@ -1839,7 +1835,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
     }
 
     // ---------- folder icon (2x2 / 3x3 mini grid like a phone) ----------
-    public static Bitmap RenderPreview(List<Item> list, int size)
+    public static Bitmap RenderPreview(List<Item> list, int size, int previewColumns = 0)
     {
         var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp))
@@ -1869,7 +1865,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
                     using (var pen = new Pen(Color.FromArgb(28, 0, 0, 0), line)) g.DrawPath(pen, Rounded(RectangleF.Inflate(box, line, line), size * (Theme.Sharp ? 0.10f : 0.22f) + line));
             }
             Color slot = Theme.Light ? Color.FromArgb(22, 0, 0, 0) : Color.FromArgb(30, 255, 255, 255);
-            int n = Theme.Grid3 && list.Count > 4 ? 3 : 2;   // 2x2, or 3x3 for bigger folders if that's the setting
+            int n = previewColumns == 2 || previewColumns == 3 ? previewColumns : Theme.Grid3 && list.Count > 4 ? 3 : 2;   // 2x2, or 3x3 for bigger folders if that's the setting
             float inner = size - 2 * m, cell = inner / (n + 0.6f), gap = (inner - n * cell) / (n + 1);
             for (int i = 0; i < n * n; i++)
             {
@@ -2306,291 +2302,6 @@ class InteractionFilter : IMessageFilter
 
 // The gear's settings, as a small Prism card (same glass, corners, type and accent as the
 // folder): a Windows 11 toggle for open-on-hover and a two-way switch for the look.
-class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
-{
-    readonly FolderForm folder;
-    readonly Action<bool> setLook;
-    GlassBackdrop glass;
-    Rectangle animRow, animToggle, appearanceButton;
-    public bool OpenAppearance;
-    const int RowsShift = 50;   // everything below the Animations row moves down by this much
-    Rectangle hoverRow, toggleRect, segGlass, segSolid, seg2, seg3, segRound, segSharp;
-    int hot = -1;   // 0 hover row, 1 See-through, 2 Solid, 3 icon 2x2, 4 icon 3x3, 5 Rounded, 6 Sharper, 8 animations
-
-    readonly Font titleFont = Theme.UiFont(11f, FontStyle.Regular, true);
-    readonly Font font = Theme.UiFont(9.5f);
-    readonly Font small = Theme.UiFont(8.5f);
-    static int Px(float v) { return (int)Math.Round(v * FolderForm.S); }
-
-    public SettingsCard(FolderForm folder, Action<bool> setLook)
-    {
-        this.folder = folder;
-        this.setLook = setLook;
-        FormBorderStyle = FormBorderStyle.None;
-        StartPosition = FormStartPosition.Manual;
-        ShowInTaskbar = false;
-        TopMost = true;
-        KeyPreview = true;
-        BackColor = Theme.Bg;
-        TransparencyKey = Theme.Key;
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
-        ClientSize = new Size(Px(292), Px(410 + RowsShift));
-        int pad = Px(14);
-        hoverRow = new Rectangle(pad - Px(6), Px(46), ClientSize.Width - 2 * pad + Px(12), Px(48));
-        toggleRect = new Rectangle(ClientSize.Width - pad - Px(40), hoverRow.Y + (hoverRow.Height - Px(20)) / 2, Px(40), Px(20));
-        animRow = new Rectangle(hoverRow.X, hoverRow.Bottom + Px(2), hoverRow.Width, hoverRow.Height);
-        animToggle = new Rectangle(toggleRect.X, animRow.Y + (animRow.Height - Px(20)) / 2, Px(40), Px(20));
-        int D = RowsShift;
-        int segY = Px(130 + D), segH = Px(36), half = (ClientSize.Width - 2 * pad) / 2;
-        segGlass = new Rectangle(pad, segY, half, segH);
-        segSolid = new Rectangle(pad + half, segY, ClientSize.Width - 2 * pad - half, segH);
-        int gridY = Px(210 + D);
-        seg2 = new Rectangle(pad, gridY, half, segH);
-        seg3 = new Rectangle(pad + half, gridY, ClientSize.Width - 2 * pad - half, segH);
-        int cornerY = Px(290 + D);
-        segRound = new Rectangle(pad, cornerY, half, segH);
-        segSharp = new Rectangle(pad + half, cornerY, ClientSize.Width - 2 * pad - half, segH);
-        appearanceButton = new Rectangle(pad, Px(352 + D), ClientSize.Width - 2 * pad, Px(36));
-        Cursor = Cursors.Hand;
-    }
-
-    protected override void OnLoad(EventArgs e)
-    {
-        Opacity = 0;
-        base.OnLoad(e);
-        // the card layer behind: glass on See-through, the panel on Solid (smooth corners either way)
-        {
-            glass = new GlassBackdrop(this, 16);
-            glass.Show();
-            var owner = Owner;
-            glass.Owner = owner;      // keep the stacking: folder < glass < card
-            Owner = glass;
-        }
-        int round = glass != null && glass.Rounded ? 1 : 2, rim = glass != null && glass.Rounded ? unchecked((int)0xFFFFFFFE) : Theme.ToBgr(Theme.Rim);
-        int dark = Theme.Light ? 0 : 1, off = 1;
-        try
-        {
-            Native.DwmSetWindowAttribute(Handle, 33, ref round, 4);
-            Native.DwmSetWindowAttribute(Handle, 34, ref rim, 4);
-            Native.DwmSetWindowAttribute(Handle, 20, ref dark, 4);
-            Native.DwmSetWindowAttribute(Handle, 3, ref off, 4);
-        }
-        catch { }
-    }
-
-    protected override CreateParams CreateParams
-    {
-        get { var cp = base.CreateParams; cp.ExStyle |= 0x80; return cp; }
-    }
-
-    // pops in like the folder: glass springs, content fades
-    protected override void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        if (!Settings.Animations) { Anim.ShowNow(this); return; }
-        if (glass != null && !glass.IsDisposed) glass.AnimateIn();
-        var clock = Stopwatch.StartNew();
-        var t = new System.Windows.Forms.Timer { Interval = 8 };
-        t.Tick += (s, a) =>
-        {
-            if (IsDisposed) { t.Dispose(); return; }
-            double f = Math.Min(1, clock.Elapsed.TotalMilliseconds / 140);
-            Opacity = 1 - Math.Pow(1 - f, 3);
-            if (f >= 1) { t.Dispose(); Opacity = 1; }
-        };
-        t.Start();
-    }
-
-    protected override void OnLocationChanged(EventArgs e) { base.OnLocationChanged(e); if (glass != null && !glass.IsDisposed) glass.Bounds = Bounds; }
-    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); BeginInvoke((Action)(() => { if (!IsDisposed && Form.ActiveForm != this) Close(); })); }
-    protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); base.OnKeyDown(e); }
-    // closes with the same quick shrink-and-fade as the folder
-    bool closeAnimDone, closing;
-    protected override void OnFormClosing(FormClosingEventArgs e)
-    {
-        base.OnFormClosing(e);
-        if (e.Cancel || closeAnimDone || !Visible || e.CloseReason == CloseReason.WindowsShutDown || e.CloseReason == CloseReason.ApplicationExitCall) return;
-        if (!Settings.Animations) { if (glass != null && !glass.IsDisposed) glass.HideNow(); Opacity = 0; return; }
-        e.Cancel = true;
-        if (closing) return;
-        closing = true;
-        if (glass != null && !glass.IsDisposed) glass.AnimateOut(100);
-        double from = Opacity;
-        var clock = Stopwatch.StartNew();
-        var t = new System.Windows.Forms.Timer { Interval = 8 };
-        t.Tick += (s, a) =>
-        {
-            double f = Math.Min(1, clock.Elapsed.TotalMilliseconds / 100);
-            if (!IsDisposed) Opacity = from * (1 - f * f);
-            if (f >= 1) { t.Dispose(); closeAnimDone = true; if (!IsDisposed) Close(); }
-        };
-        t.Start();
-    }
-
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        base.OnFormClosed(e);
-        if (glass != null && !glass.IsDisposed) { try { Owner = null; glass.Close(); glass.Dispose(); } catch { } }
-    }
-
-    int HitTest(Point p)
-    {
-        return hoverRow.Contains(p) ? 0 : segGlass.Contains(p) ? 1 : segSolid.Contains(p) ? 2
-             : seg2.Contains(p) ? 3 : seg3.Contains(p) ? 4
-             : segRound.Contains(p) ? 5 : segSharp.Contains(p) ? 6 : animRow.Contains(p) ? 8 : appearanceButton.Contains(p) ? 9 : -1;
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); SetHot(HitTest(e.Location)); }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); SetHot(-1); }
-    protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); HandleClick(e.Location); }
-    void SetHot(int h) { if (h != hot) { hot = h; Invalidate(); } }
-    public FolderForm Folder { get { return folder; } }
-    public int PromoHot { set { hot = value; Refresh(); } }   // for the demo GIF
-    public Rectangle PromoSolidRect { get { return segSolid; } }
-
-    void HandleClick(Point p)
-    {
-        switch (HitTest(p))
-        {
-            case 0:
-                if (!Installer.IsInstalled) return;
-                Settings.HoverOpen = !Settings.HoverOpen;
-                Invalidate();
-                break;
-            case 1: if (!Theme.Glass) { Close(); setLook(true); } break;
-            case 2: if (Theme.Glass) { Close(); setLook(false); } break;
-            case 3: case 4:
-                bool grid3 = HitTest(p) == 4;
-                if (grid3 == Theme.Grid3) return;
-                Settings.IconGrid3 = grid3;
-                Theme.Grid3 = grid3;
-                Invalidate();
-                Update();
-                FolderForm.RefreshAllIcons();   // redraw every folder's Desktop icon with the new grid
-                break;
-            case 5: if (Theme.Sharp) { Close(); folder.SetCorners(false); } break;
-            case 6: if (!Theme.Sharp) { Close(); folder.SetCorners(true); } break;
-            case 9: OpenAppearance = true; Close(); break;
-            case 8:
-                Settings.Animations = !Settings.Animations;
-                Invalidate();
-                break;
-        }
-    }
-
-    // clicks on the see-through parts land on the glass behind
-    public void GlassMouseMove(Point p) { SetHot(HitTest(p)); }
-    public void GlassMouseDown(MouseEventArgs e) { }
-    public void GlassMouseUp(MouseEventArgs e) { if (e.Button == MouseButtons.Left) HandleClick(PointToClient(Cursor.Position)); }
-    public void GlassDragOver(DragEventArgs e) { e.Effect = DragDropEffects.None; }
-    public void GlassDrop(DragEventArgs e) { }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var g = e.Graphics;
-        g.Clear(Theme.Bg);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        int pad = Px(14);
-        FolderForm.DrawLabel(g, "Settings", titleFont, new Rectangle(pad, Px(10), Width - 2 * pad, Px(28)), Theme.Fg, false);
-
-        // the shapes (row highlight, toggle, pill tracks, selected pills) are drawn smoothly in the
-        // glass layer; without it they're painted here
-        if (DecosOn) RequestDecos();
-        else { var l = new List<Deco>(); CollectDecos(l); Decor.Paint(g, l); }
-
-        // Row: Open by hovering  [toggle]
-        FolderForm.DrawLabel(g, "Open by hovering", font, new Rectangle(pad, hoverRow.Y + Px(5), toggleRect.Left - pad - Px(8), Px(20)), Theme.Fg, false);
-        FolderForm.DrawLabel(g, "Point at a folder to open it", small, new Rectangle(pad, hoverRow.Y + Px(24), toggleRect.Left - pad - Px(8), Px(18)), Theme.Dim, false);
-
-        // Row: Animations  [toggle]
-        FolderForm.DrawLabel(g, "Animations", font, new Rectangle(pad, animRow.Y + Px(5), animToggle.Left - pad - Px(8), Px(20)), Theme.Fg, false);
-        FolderForm.DrawLabel(g, "Off: folders open and close instantly", small, new Rectangle(pad, animRow.Y + Px(24), animToggle.Left - pad - Px(8), Px(18)), Theme.Dim, false);
-
-        int D = RowsShift;
-        // Look:  [ See-through | Solid ]
-        FolderForm.DrawLabel(g, "Look", small, new Rectangle(pad, Px(104 + D), Width - 2 * pad, Px(20)), Theme.Dim, false);
-        SegmentText(g, segGlass, "See-through", Theme.Glass);
-        SegmentText(g, segSolid, "Solid", !Theme.Glass);
-
-        // Desktop icon:  [ 2 × 2 | 3 × 3 ]   (3 × 3 kicks in once a folder has more than 4 apps)
-        FolderForm.DrawLabel(g, "Desktop icon, with more than 4 apps", small, new Rectangle(pad, Px(184 + D), Width - 2 * pad, Px(20)), Theme.Dim, false);
-        SegmentText(g, seg2, "2 × 2", !Theme.Grid3);
-        SegmentText(g, seg3, "3 × 3", Theme.Grid3);
-
-        // Corners:  [ Rounded | Sharper ]
-        FolderForm.DrawLabel(g, "Corners", small, new Rectangle(pad, Px(264 + D), Width - 2 * pad, Px(20)), Theme.Dim, false);
-        SegmentText(g, segRound, "Rounded", !Theme.Sharp);
-        SegmentText(g, segSharp, "Sharper", Theme.Sharp);
-        TextAt(g, "Folder size and icon...", font, appearanceButton, Theme.Fg);
-
-    }
-
-    // ---- shapes (see Deco) ----
-    public bool DecosOn { get { return !Decor.Disabled && glass != null && !glass.IsDisposed && glass.Rounded; } }
-    public RectangleF DecoClip { get { return RectangleF.Empty; } }
-    bool decosPending;
-    public void RequestDecos()
-    {
-        if (decosPending || !IsHandleCreated || IsDisposed) return;
-        decosPending = true;
-        BeginInvoke((Action)(() => { decosPending = false; if (DecosOn) glass.UpdateDecos(); }));
-    }
-
-    public void CollectDecos(List<Deco> list)
-    {
-        float s = FolderForm.S;
-        if (hot == 0) list.Add(Soft(hoverRow, Px(10), Theme.Ink07));
-        if (hot == 8) list.Add(Soft(animRow, Px(10), Theme.Ink07));
-        Toggle(list, toggleRect, Settings.HoverOpen && Installer.IsInstalled);
-        Toggle(list, animToggle, Settings.Animations);
-        // the three two-way switches
-        Segments(list, segGlass, segSolid, Theme.Glass, 1);
-        Segments(list, seg2, seg3, !Theme.Grid3, 3);
-        Segments(list, segRound, segSharp, !Theme.Sharp, 5);
-        list.Add(Deco.Box(appearanceButton, Px(10), hot == 9 ? Theme.Ink12 : Theme.Ink08));
-    }
-
-    // Windows 11 toggle switch, in Prism's accent
-    static void Toggle(List<Deco> list, Rectangle t, bool on)
-    {
-        float s = FolderForm.S;
-        list.Add(on ? Deco.Box(t, t.Height / 2f, Theme.Accent) : Deco.Outline(t, t.Height / 2f, Theme.Dim, 1.2f * s));
-        float k = on ? t.Height - 8 * s : t.Height - 10 * s;
-        float cx = on ? t.Right - t.Height / 2f : t.X + t.Height / 2f, cy = t.Y + t.Height / 2f;
-        list.Add(Deco.Circle(new RectangleF(cx - k / 2, cy - k / 2, k, k), on ? Color.Black : Theme.Dim, Color.Empty, 0));
-    }
-
-    // the track, the selected pill (Prism blue) and the hovered one
-    void Segments(List<Deco> list, Rectangle a, Rectangle b, bool firstSelected, int firstHot)
-    {
-        var track = Rectangle.Union(a, b);
-        list.Add(Theme.Glass ? Deco.Outline(track, track.Height / 2f, Theme.Ink18, 1.2f * FolderForm.S) : Deco.Box(track, track.Height / 2f, Theme.Ink08));
-        for (int i = 0; i < 2; i++)
-        {
-            var inner = Rectangle.Inflate(i == 0 ? a : b, -Px(3), -Px(3));
-            bool selected = (i == 0) == firstSelected;
-            if (selected) list.Add(Deco.Box(inner, inner.Height / 2f, Theme.Accent));
-            else if (hot == firstHot + i) list.Add(Soft(inner, inner.Height / 2f, Theme.Ink12));
-        }
-    }
-
-    // a soft highlight: filled on Solid, an outline on glass (a fill would look like a sticker)
-    static Deco Soft(Rectangle r, float rad, Color fill)
-    {
-        return Theme.Glass ? Deco.Outline(r, rad, Theme.Ink18, 1.2f * FolderForm.S) : Deco.Box(r, rad, fill);
-    }
-
-    void SegmentText(Graphics g, Rectangle r, string text, bool selected)
-    {
-        var inner = Rectangle.Inflate(r, -Px(3), -Px(3));
-        if (selected) FolderForm.TextOnColor(g, text, font, inner, Color.Black, Theme.Accent);
-        else TextAt(g, text, font, inner, Theme.Fg2);
-    }
-
-    static void TextAt(Graphics g, string text, Font f, Rectangle r, Color c) { FolderForm.TextCentered(g, text, f, r, c); }
-
-}
-
 // Base for Cubby's little popups (menus, the rename box): a borderless Prism card on the same
 // glass as the folder (or the solid panel), rounded corners, quick fade/shrink in and out.
 abstract class PrismPopup : Form, IGlassHost, IFolderChild, IDecoHost
@@ -3581,7 +3292,7 @@ static class HoverWatcher
 
     const int SpringMs = 450;   // while dragging: pause this long on a folder and it springs open
 
-    static void OpenFolder(string file, bool spring = false)
+    internal static void OpenFolder(string file, bool spring = false, bool hover = true)
     {
         if (open.ContainsKey(file)) return;
         string id = "file:" + Path.GetFullPath(file).ToLowerInvariant().Replace('\\', '/');
@@ -3604,7 +3315,7 @@ static class HoverWatcher
         {
             Theme.Load();                                              // pick up a changed look
             FolderForm.StartRenaming = false;
-            f = new FolderForm(id, file) { HoverMode = true, SpringMode = spring };
+            f = new FolderForm(id, file) { HoverMode = hover, SpringMode = spring };
             open[file] = f;
             f.FormClosed += (s, e) => release();
             f.Show();
@@ -3666,6 +3377,53 @@ static class HoverWatcher
 
     [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point p);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+
+    internal static IntPtr DesktopListView()
+    {
+        foreach (string name in new[] { "Progman", "WorkerW" })
+        {
+            IntPtr top = IntPtr.Zero;
+            while ((top = FindWindowEx(IntPtr.Zero, top, name, null)) != IntPtr.Zero)
+            {
+                IntPtr view = FindWindowEx(top, IntPtr.Zero, "SHELLDLL_DefView", null);
+                if (view != IntPtr.Zero) { IntPtr list = FindWindowEx(view, IntPtr.Zero, "SysListView32", null); if (list != IntPtr.Zero) return list; }
+            }
+        }
+        return IntPtr.Zero;
+    }
+    static int DesktopItemIndex(string file, IntPtr view)
+    {
+        if (view == IntPtr.Zero) return -1;
+        Attach(view); if (remote == IntPtr.Zero) return -1;
+        int count = (int)SendMessage(view, 0x1004, IntPtr.Zero, IntPtr.Zero);
+        string shortName = Path.GetFileNameWithoutExtension(file), fullName = Path.GetFileName(file);
+        int found = -1;
+        for (int i = 0; i < count; i++)
+        {
+            var item = new byte[88]; IntPtr text = remote + 512; UIntPtr n;
+            BitConverter.GetBytes(text.ToInt64()).CopyTo(item,24); BitConverter.GetBytes(260).CopyTo(item,32);
+            WriteProcessMemory(proc,remote + 128,item,(UIntPtr)item.Length,out n);
+            int length=(int)SendMessage(view,0x1073,(IntPtr)i,remote+128);
+            if(length<=0)continue;var bytes=new byte[Math.Min(length,260)*2];ReadProcessMemory(proc,text,bytes,(UIntPtr)bytes.Length,out n);
+            string name=Encoding.Unicode.GetString(bytes);
+            if(string.Equals(name,shortName,StringComparison.OrdinalIgnoreCase)||string.Equals(name,fullName,StringComparison.OrdinalIgnoreCase))
+            { if(found>=0)return -1;found=i; }
+        }
+        return found;
+    }
+    internal static Point DesktopIconPosition(string file)
+    {
+        IntPtr view=DesktopListView();int index=DesktopItemIndex(file,view);if(index<0)return new Point(int.MinValue,int.MinValue);
+        UIntPtr n;SendMessage(view,0x1010,(IntPtr)index,remote+1024);var point=new byte[8];
+        ReadProcessMemory(proc,remote+1024,point,(UIntPtr)8,out n);return new Point(BitConverter.ToInt32(point,0),BitConverter.ToInt32(point,4));
+    }
+    internal static void PlaceDesktopIcon(string file, Point point)
+    {
+        if(DesktopIconPosition(file)==point)return;
+        IntPtr view=DesktopListView();int index=DesktopItemIndex(file,view);if(index<0)return;
+        uint packed=((uint)(ushort)point.Y<<16)|(uint)(ushort)point.X;
+        SendMessage(view,0x100F,(IntPtr)index,(IntPtr)packed);
+    }
 
     // Self-test (AppFolder.exe --probe out.txt): runs the hover lookup on every Desktop icon's position.
     public static void Probe(string outFile)
@@ -3771,6 +3529,8 @@ static class HoverWatcher
             var warm = new System.Windows.Forms.Timer { Interval = 1500 };
             warm.Tick += (s, e) => { warm.Dispose(); WarmUp(); };
             warm.Start();
+            DesktopTiles.Open = (file, hover) => OpenFolder(file, false, hover);
+            DesktopTiles.Start();
             string candidate = null, opened = null;
             DateTime since = DateTime.MinValue;
             int idleChecks = 0;

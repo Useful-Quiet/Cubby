@@ -13,6 +13,7 @@ Cubby is a community modification of [Prysm Folder by Peteboii](https://github.c
 - Collision-safe desktop restoration during uninstall. Failed restoration preserves the managed copies and cancels uninstall.
 - Custom embedded app icon.
 - Per-folder window resizing, with saved dimensions and automatic sizing.
+- Larger closed desktop tiles with independent 2×2 or 3×3 footprints and saved positions.
 - Custom desktop folder icons from ICO, PNG, JPEG or BMP images, embedded in the folder file.
 - No built-in updater or automatic release checks.
 
@@ -34,11 +35,15 @@ Cubby replaces the previous personal build's startup/uninstall registration. The
 
 ## Folder size and icon
 
-Open a folder, click its gear, then **Folder size and icon...**. The same option is available by right-clicking empty space inside the folder.
+Open a folder, click its gear, then select **This Cubby**. All controls use the same glass settings surface; there is no separate appearance dialog. **General** retains the hover, animation, look and corner preferences. Right-clicking empty space and choosing **Folder size and icon...** also opens **This Cubby**.
 
-Set the window's width and height, or drag the small grip at its lower-right corner. Items wrap into columns as the window changes size, with scrolling for overflow. Each folder remembers its own size. Select **Size automatically to fit the items** to return to automatic sizing. Dimensions use logical pixels and are bounded to the current screen.
+**Closed Cubby size** changes the desktop footprint: **Icon** uses the regular Windows icon, while **2×2 tile** and **3×3 tile** create larger closed desktop tiles. Drag a tile to move it. Its position is saved with the folder. Place tiles in a clear desktop area; they do not reserve cells or rearrange neighboring icons. Tiles require the background helper and a Cubby file directly on the desktop. The original file remains underneath its tile and becomes accessible as a normal icon if the helper stops; it is never hidden or deleted by the tile feature.
 
-Choose **Choose image...** to select an ICO, PNG, JPEG or BMP, or **Use Cubby icon** to use the built-in icon instead of showing the first items. The image is embedded inside that folder's `.appfolder` file, so deleting or moving the original image does not break it. Select **Use live preview** to restore the item grid. These preferences are per folder; Windows' desktop-wide icon size is managed separately by Windows.
+**Preview grid** changes the mini-icons *inside* the closed icon or tile. Choosing 2×2 or 3×3 always uses that grid, even with fewer apps. It does not change the desktop footprint.
+
+Under **Folder icon**, select **Image…** to choose an ICO, PNG, JPEG or BMP, **Cubby** for the built-in icon, or **Live** for the item preview. Custom images are embedded inside that folder's `.appfolder` file, so deleting or moving the original image does not break them.
+
+Under **Open Cubby window**, use the width/height minus and plus buttons, or drag the open folder's lower-right grip. Items wrap and scroll as needed. Turn **Automatic size** on to reset it. Dimensions use logical pixels and fit within the current screen. All controls in **This Cubby** are saved separately for each folder.
 
 ## Uninstall
 
@@ -54,4 +59,4 @@ Run `test.ps1` for isolated shortcut-storage and folder-appearance tests. They d
 
 ## Versions and provenance
 
-The current version is **0.2.0**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
+The current version is **0.3.0**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
