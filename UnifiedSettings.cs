@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -27,25 +27,27 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         BackColor=Theme.Bg;TransparencyKey=Theme.Key;Cursor=Cursors.Hand;
         SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint,true);
         BuildLayout();
+        new PopupDismissal(this, () => glass, () => !picking && !closing);
     }
     public void SelectFolderTab(){folderTab=true;BuildLayout();KeepOnScreen();Invalidate();}
     void BuildLayout()
     {
-        ClientSize=new Size(Px(328),Px(folderTab?530:410));targets.Clear();
+        ClientSize=new Size(Px(328),Px(folderTab?574:458));targets.Clear();
         Add(0,14,46,150,34);Add(1,164,46,150,34);
         if(!folderTab)
         {
             Add(2,14,96,300,48);Add(3,14,150,300,48);
             Add(4,14,238,150,36);Add(5,164,238,150,36);
-            Add(6,14,324,150,36);Add(7,164,324,150,36);
+            Add(6,14,324,150,36);Add(7,164,324,150,36);Add(8,14,382,300,36);
         }
         else
         {
             for(int i=0;i<3;i++){Add(10+i,14+i*100,120,100,36);Add(20+i,14+i*100,266,100,36);}
             Add(13,14,193,150,36);Add(14,164,193,150,36);
-            Add(30,14,340,300,44);
-            Add(31,126,397,40,34);Add(32,274,397,40,34);
-            Add(33,126,441,40,34);Add(34,274,441,40,34);
+            Add(23,14,310,300,34);
+            Add(30,14,384,300,44);
+            Add(31,126,441,40,34);Add(32,274,441,40,34);
+            Add(33,126,485,40,34);Add(34,274,485,40,34);
         }
         if(glass!=null&&!glass.IsDisposed)glass.Bounds=Bounds;
     }
@@ -65,7 +67,8 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         if(!Settings.Animations){Opacity=1;return;}Anim.Run(140,f=>{if(!IsDisposed)Opacity=Anim.EaseOut(f);});
     }
     protected override void OnLocationChanged(EventArgs e){base.OnLocationChanged(e);if(glass!=null&&!glass.IsDisposed)glass.Bounds=Bounds;}
-    protected override void OnDeactivate(EventArgs e){base.OnDeactivate(e);if(!picking)BeginInvoke((Action)(()=>{if(!IsDisposed&&!picking&&Form.ActiveForm!=this)Close();}));}
+    bool closing;
+    protected override void OnFormClosing(FormClosingEventArgs e){base.OnFormClosing(e);closing=!e.Cancel;}
     protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Escape)Close();base.OnKeyDown(e);}
     protected override void OnFormClosed(FormClosedEventArgs e){base.OnFormClosed(e);if(glass!=null&&!glass.IsDisposed){Owner=null;glass.Dispose();}}
     bool picking;
@@ -76,9 +79,11 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
     protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(e.Button==MouseButtons.Left)Choose(Hit(e.Location));}
     void Choose(int key)
     {
+        if (IsDisposed || Disposing || closing || !folder.AcceptsSettings) return;
         if(key==0||key==1){folderTab=key==1;BuildLayout();KeepOnScreen();Invalidate();return;}
         if(!folderTab)
         {
+            if(key==8){CheckForUpdates();return;}
             if(key==2&&Installer.IsInstalled)Settings.HoverOpen=!Settings.HoverOpen;
             if(key==3)Settings.Animations=!Settings.Animations;
             if(key==4||key==5){bool value=key==4;if(value!=Theme.Glass){Close();setLook(value);}return;}
@@ -106,7 +111,13 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
                     if(picker.ShowDialog(this)==DialogResult.OK)options.IconPng=FolderAppearance.ReadIconFile(picker.FileName);else return;
             }
             catch(Exception ex){MessageBox.Show(this,"Couldn't use that image:\n"+ex.Message,"Cubby",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}
-            finally{picking=false;folder.HoldSettings(true);Activate();}
+            finally{FinishPicking();}
+        }
+        else if(key==23)
+        {
+            picking=true;folder.HoldSettings(true);
+            try { using(var picker=new CategoryIconPicker(options.IconPng)) { if(picker.ShowDialog(this)!=DialogResult.OK)return; options.IconPng=picker.SelectedIcon; } }
+            finally { FinishPicking(); }
         }
         else if(key==30)
         {
@@ -121,7 +132,22 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             else options.Height=Math.Max(184,Math.Min(1200,options.Height+(key==33?-32:32)));
         }
         else return;
-        folder.ApplyAppearance(options);Invalidate();
+        if (IsDisposed || Disposing || closing || !folder.AcceptsSettings) return;
+        folder.ApplyAppearance(options);
+        if (!IsDisposed) Invalidate();
+    }
+    bool updating;
+    async void CheckForUpdates()
+    {
+        if(picking)return;picking=true;updating=true;folder.HoldSettings(true);Invalidate();
+        try { await GitHubUpdater.CheckAsync(this); } finally { updating=false;FinishPicking();if(!IsDisposed)Invalidate(); }
+    }
+    void FinishPicking()
+    {
+        picking=false;
+        bool alive=!IsDisposed && !Disposing && !closing && folder.AcceptsSettings;
+        folder.HoldSettings(alive);
+        if (alive) Activate();
     }
     public void GlassMouseMove(Point p){SetHot(p);}
     public void GlassMouseDown(MouseEventArgs e){}
@@ -149,6 +175,8 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             Label(g,"Point at a Cubby to open it",122);
             FolderForm.DrawLabel(g,"Animations",font,new Rectangle(Px(14),Px(155),Px(235),Px(22)),Theme.Fg,false);Label(g,"Smooth opening and closing",176);
             Label(g,"Look",210);Center(g,"See-through",targets[4],Selected(4));Center(g,"Solid",targets[5],Selected(5));
+            Center(g,updating?"Checking / downloading...":"Check for updates",targets[8],false);
+            FolderForm.TextCentered(g,"Version "+typeof(SettingsCard).Assembly.GetName().Version.ToString(3),small,new Rectangle(Px(14),Px(425),Width-Px(28),Px(22)),Theme.Dim);
             Label(g,"Corners",296);Center(g,"Rounded",targets[6],Selected(6));Center(g,"Sharper",targets[7],Selected(7));
         }
         else
@@ -157,15 +185,16 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             Label(g,"Preview grid inside the icon or tile",167);Center(g,"2 × 2",targets[13],Selected(13));Center(g,"3 × 3",targets[14],Selected(14));
             Label(g,string.IsNullOrEmpty(folder.appearance.IconPng)?"Folder icon · live preview":"Folder icon · custom image",240);
             Center(g,"Live",targets[20],Selected(20));Center(g,"Cubby",targets[21],Selected(21));Center(g,"Image…",targets[22],Selected(22));
-            Label(g,"Open Cubby window",314);
-            FolderForm.DrawLabel(g,"Automatic size",font,new Rectangle(Px(14),Px(350),Px(235),Px(24)),Theme.Fg,false);
-            FolderForm.DrawLabel(g,"Width",font,new Rectangle(Px(14),Px(403),Px(100),Px(24)),Theme.Fg,false);
-            FolderForm.DrawLabel(g,"Height",font,new Rectangle(Px(14),Px(447),Px(100),Px(24)),Theme.Fg,false);
+            Center(g,"Category icons...",targets[23],false);
+            Label(g,"Open Cubby window",358);
+            FolderForm.DrawLabel(g,"Automatic size",font,new Rectangle(Px(14),Px(394),Px(235),Px(24)),Theme.Fg,false);
+            FolderForm.DrawLabel(g,"Width",font,new Rectangle(Px(14),Px(447),Px(100),Px(24)),Theme.Fg,false);
+            FolderForm.DrawLabel(g,"Height",font,new Rectangle(Px(14),Px(491),Px(100),Px(24)),Theme.Fg,false);
             int w=folder.appearance.Width>0?folder.appearance.Width:(int)(folder.ClientSize.Width/FolderForm.S),h=folder.appearance.Height>0?folder.appearance.Height:(int)(folder.ClientSize.Height/FolderForm.S);
-            FolderForm.TextCentered(g,w.ToString(),font,new Rectangle(Px(166),Px(397),Px(108),Px(34)),Theme.Fg);
-            FolderForm.TextCentered(g,h.ToString(),font,new Rectangle(Px(166),Px(441),Px(108),Px(34)),Theme.Fg);
+            FolderForm.TextCentered(g,w.ToString(),font,new Rectangle(Px(166),Px(441),Px(108),Px(34)),Theme.Fg);
+            FolderForm.TextCentered(g,h.ToString(),font,new Rectangle(Px(166),Px(485),Px(108),Px(34)),Theme.Fg);
             foreach(int key in new[]{31,32,33,34})Center(g,key==31||key==33?"−":"+",targets[key],false);
-            Label(g,DesktopTiles.IsDesktopFile(folder.FilePath)?"Drag the tile to move it on your desktop.":"Place this Cubby on your desktop to use a tile.",491);
+            Label(g,DesktopTiles.IsDesktopFile(folder.FilePath)?"Drag the tile to move it on your desktop.":"Place this Cubby on your desktop to use a tile.",535);
         }
     }
     public bool DecosOn{get{return !Decor.Disabled&&glass!=null&&!glass.IsDisposed&&glass.Rounded;}}

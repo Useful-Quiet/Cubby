@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -35,12 +35,14 @@ static class DesktopTiles
         var value = new FolderAppearance();
         foreach(var line in FolderForm.ReadFolderFileConfig(file).Split(new[] { '\r','\n' }, StringSplitOptions.RemoveEmptyEntries))
         { int at = line.IndexOf('='); if(at>=0) value.Read(line.Substring(0,at),line.Substring(at+1)); }
+        value.IconPng=CategoryIcons.Upgrade(value.IconPng);
         return value;
     }
     public static Size TileDimensions(int footprint, Size spacing)
     {
         int n = footprint == 3 ? 3 : 2;
-        return new Size(Math.Max(72,Math.Min(160,spacing.Width))*n, Math.Max(72,Math.Min(160,spacing.Height))*n);
+        int side = Math.Max(72,Math.Min(160,Math.Min(spacing.Width,spacing.Height)))*n;
+        return new Size(side, side + (int)Math.Round(side * .14));
     }
     public static Point ClampPosition(Point point, Size size, Size desktop)
     {
@@ -61,6 +63,7 @@ static class DesktopTiles
     }
     public static void Sync()
     {
+        DesktopRecovery.Sync();
         IntPtr host = HoverWatcher.DesktopListView();
         var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if(host != IntPtr.Zero)
@@ -131,6 +134,12 @@ class DesktopTile : Form
     {
         get { var cp=base.CreateParams;cp.Parent=Host;cp.Style=(cp.Style & unchecked((int)~0x80000000))|0x40000000;cp.ExStyle|=0x08000080;return cp; }
     }
+    internal static Bitmap LoadImage(string file, FolderAppearance value)
+    {
+        var custom=value.CustomIcon(512);
+        if(custom!=null)return custom;
+        using(var stream=File.OpenRead(file))return new FolderAppearance { IconPng=FolderAppearance.ReadIco(stream) }.CustomIcon(512);
+    }
     public void Reload(FolderAppearance value)
     {
         if(pressed)return;
@@ -138,7 +147,7 @@ class DesktopTile : Form
         if(stamp==loaded && appearance.TileSize==value.TileSize)return;
         appearance=value.Copy();loaded=stamp;
         var old=image;
-        using(var stream=File.OpenRead(file))image=new FolderAppearance { IconPng=FolderAppearance.ReadIco(stream) }.CustomIcon(512);
+        image=LoadImage(file, appearance);
         if(old!=null)old.Dispose();
         Size=DesktopTiles.TileDimensions(value.TileSize,new Size(GetSystemMetrics(38),GetSystemMetrics(39)));
         Rectangle desktop;GetClientRect(Host,out desktop);
@@ -158,7 +167,7 @@ class DesktopTile : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.Clear(Theme.Panel);e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;e.Graphics.InterpolationMode=InterpolationMode.HighQualityBicubic;
-        int margin=8, label=28, side=Math.Min(Width-2*margin,Height-label-2*margin);
+        int margin=Math.Max(2,(int)Math.Round(Width*.02)), label=Height-Width, side=Width-2*margin;
         if(image!=null)e.Graphics.DrawImage(image,new Rectangle((Width-side)/2,margin,side,side));
         TextRenderer.DrawText(e.Graphics,Path.GetFileNameWithoutExtension(file),Font,new Rectangle(6,Height-label,Width-12,label),Theme.Fg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
         using(var pen=new Pen(Theme.Rim))using(var shape=FolderForm.Rounded(new RectangleF(.5f,.5f,Width-1,Height-1),Math.Min(24,Width/8f)))e.Graphics.DrawPath(pen,shape);

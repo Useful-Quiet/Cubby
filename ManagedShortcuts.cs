@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -8,10 +8,30 @@ static class ManagedShortcuts
 {
     public static string Root
     {
-        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prysm Folder", "ManagedShortcuts"); }
+        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cubby", "ManagedShortcuts"); }
     }
 
-    static bool IsShortcut(string path)
+    public static string LegacyRoot { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Prysm Folder", "ManagedShortcuts"); } }
+    public static string StorageLocations { get { return Root + (Directory.Exists(LegacyRoot) ? "\n" + LegacyRoot : ""); } }
+    public static bool HasStoredShortcuts() { return List(Root).Length > 0 || List(LegacyRoot).Length > 0; }
+    public static Dictionary<string,string> RestoreAllRoots(string desktop)
+    {
+        var all = RestoreAll(Root, desktop);
+        foreach (var pair in RestoreAll(LegacyRoot, desktop)) all.Add(pair.Key, pair.Value);
+        return all;
+    }
+    public static void CleanupAllRoots(Dictionary<string,string> restored)
+    {
+        foreach (var root in new[] { Root, LegacyRoot })
+        {
+            var subset = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in restored)
+                if (string.Equals(Path.GetDirectoryName(pair.Key), root, StringComparison.OrdinalIgnoreCase)) subset.Add(pair.Key, pair.Value);
+            CleanupRestored(root, subset);
+        }
+    }
+
+    internal static bool IsShortcut(string path)
     {
         string ext = Path.GetExtension(path);
         return string.Equals(ext, ".lnk", StringComparison.OrdinalIgnoreCase) || string.Equals(ext, ".url", StringComparison.OrdinalIgnoreCase);
@@ -38,7 +58,7 @@ static class ManagedShortcuts
 
     // Copy without replacing an existing file. Identical copies can be reused;
     // different same-named shortcuts get " (2)", " (3)", etc.
-    static string CopyUnique(string source, string directory)
+    internal static string CopyUnique(string source, string directory)
     {
         Directory.CreateDirectory(directory);
         RejectReparse(directory);
@@ -60,7 +80,7 @@ static class ManagedShortcuts
                 FileStream output;
                 try { output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None); }
                 catch (IOException) { if (File.Exists(target) || Directory.Exists(target)) continue; throw; }
-                try { using (output) input.CopyTo(output); }
+                try { using (output) { input.CopyTo(output); output.Flush(true); } }
                 catch { try { File.Delete(target); } catch { } throw; }
             }
             return target;
@@ -83,6 +103,29 @@ static class ManagedShortcuts
         return CopyUnique(full, root);
     }
 
+    // Only an explicit desktop drop may consume an original. Parsing old Cubby
+    // contents and Add apps never delete their source shortcuts.
+    internal static bool CompleteMove(string source,string managed,string[] desktops,string[] roots,Func<bool> committed)
+    {
+        if(string.IsNullOrEmpty(source)||!IsShortcut(source)||!File.Exists(source))return false;
+        string full=Path.GetFullPath(source),copy=Path.GetFullPath(managed);
+        if(string.Equals(full,copy,StringComparison.OrdinalIgnoreCase))return false;
+        bool desktop=false,owned=false;
+        foreach(var path in desktops)if(string.Equals(Path.GetDirectoryName(full),path,StringComparison.OrdinalIgnoreCase))desktop=true;
+        foreach(var path in roots)if(string.Equals(Path.GetDirectoryName(copy),path,StringComparison.OrdinalIgnoreCase))owned=true;
+        if(!desktop||!owned||!committed())return false;
+        RejectReparse(full);RejectReparse(copy);
+        if(!SameBytes(full,copy))throw new IOException("The shortcut changed during the move; its original was kept.");
+        // Hold a handle that denies writes while deleting the verified original.
+        using(var backup=new FileStream(copy,FileMode.Open,FileAccess.Read,FileShare.Read))
+        using(var locked=new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+        {
+            if(!SameBytes(full,copy))throw new IOException("Shortcut verification failed; the original was kept.");
+            File.Delete(full);
+        }
+        return true;
+    }
+
     public static string[] List(string root)
     {
         if (!Directory.Exists(root)) return new string[0];
@@ -96,7 +139,12 @@ static class ManagedShortcuts
     public static Dictionary<string, string> RestoreAll(string root, string desktop)
     {
         var restored = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in List(root)) restored.Add(file, CopyUnique(file, desktop));
+        foreach (var file in List(root))
+        {
+            string destination=CopyUnique(file,desktop);
+            if(!SameBytes(file,destination))throw new IOException("Restored shortcut verification failed: "+file);
+            restored.Add(file,destination);
+        }
         return restored;
     }
 

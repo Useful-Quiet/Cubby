@@ -1,4 +1,4 @@
-// Personal build: update UI, background checks, downloads and update commands removed.
+﻿// Cubby: managed desktop shortcuts, deletion recovery, and manual GitHub release updates.
 // Custom app icon embedded; original MIT copyright retained in LICENSE.
 // Cubby - phone-style app folders for the Windows desktop.
 // Derived from Prysm Folder by Peteboii (MIT). See LICENSE and NOTICE.md.
@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Cubby")]
 [assembly: AssemblyProduct("Cubby")]
 [assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.5.3.0")]
+[assembly: AssemblyFileVersion("0.5.3.0")]
 
 class Item
 {
@@ -193,13 +193,12 @@ static class Native
             foreach (uint flags in new uint[] { 0x0002 /*GIL_PERINSTANCE*/, 0 })
             {
                 int cached = Shell_GetCachedImageIndexW(path, 0, flags);
-                SHUpdateImageW(path, 0, flags, cached >= 0 ? cached : 0);
+                if (cached >= 0) SHUpdateImageW(path, 0, flags, cached);
             }
         }
         catch { }
         try { SHChangeNotifyPath(0x2000 /*SHCNE_UPDATEITEM*/, 0x0005 /*SHCNF_PATHW*/, path, IntPtr.Zero); } catch { }
-        // and the strong one: "icons changed" - Explorer reloads its icons, ours included
-        try { SHChangeNotify(0x08000000 /*SHCNE_ASSOCCHANGED*/, 0x0000 /*SHCNF_IDLIST*/, IntPtr.Zero, IntPtr.Zero); } catch { }
+        // Association-wide refreshes are reserved for install/uninstall.
     }
     [DllImport("comctl32.dll")]
     public static extern IntPtr ImageList_GetIcon(IntPtr himl, int i, int flags);
@@ -472,7 +471,7 @@ static class Theme
     public static int ToBgr(Color c) { return c.R | (c.G << 8) | (c.B << 16); }
 
     // The look a Desktop icon is drawn in; when it changes, the icons are redrawn.
-    public static string LookSig { get { return (Light ? "light" : "dark") + "-" + (Glass ? "glass" : "solid") + "-g" + (Grid3 ? "3" : "2") + "-c" + (Sharp ? "s" : "r") + "-2"; } }
+    public static string LookSig { get { return (Light ? "light" : "dark") + "-" + (Glass ? "glass" : "solid") + "-g" + (Grid3 ? "3" : "2") + "-c" + (Sharp ? "s" : "r") + "-4"; } }
 
     // Windows 11's icon font (Segoe Fluent Icons), or Segoe MDL2 Assets on older systems
     public static Font IconFont(float size)
@@ -816,9 +815,10 @@ class FolderForm : Form, IGlassHost, IDecoHost
         this.id = id;
         this.filePath = filePath;
         isolated = isolatedDataDirectory != null;
-        dataDir = isolatedDataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Prysm Folder"); // legacy data compatibility
+        dataDir = isolatedDataDirectory ?? CubbyStorage.ConfigDirectory;
         Directory.CreateDirectory(dataDir);
         cfgPath = Path.Combine(dataDir, id + ".txt");
+        if (!isolated && filePath == null) CubbyStorage.CopyLegacyConfig(id, cfgPath);
 
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -1129,6 +1129,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
             if (eq < 0) continue;
             string k = line.Substring(0, eq), v = line.Substring(eq + 1);
             appearance.Read(k, v);
+            if(k=="recoveryid")recoveryId=v;
             if (k == "title") { if (filePath == null) title = v; }
             else if (k == "item")
             {
@@ -1138,14 +1139,18 @@ class FolderForm : Form, IGlassHost, IDecoHost
                 items.Add(it);
             }
         }
+        string upgraded = CategoryIcons.Upgrade(appearance.IconPng);
+        if (upgraded != appearance.IconPng) { appearance.IconPng = upgraded; changed = true; }
         if (changed) Save();   // remember the new places
     }
 
-    void Save()
+    string recoveryId;
+    bool Save()
     {
         MergeChangesFromFile();
         var sb = new StringBuilder();
         sb.AppendLine("title=" + title);
+        if(filePath!=null){if(string.IsNullOrEmpty(recoveryId))recoveryId=ShortcutRecovery.IdFor(filePath);sb.AppendLine("recoveryid="+recoveryId);}
         appearance.Write(sb);
         sb.AppendLine("iconlook=" + Theme.LookSig);   // which look the icon was drawn in (see RefreshAllIcons)
         foreach (var it in items) sb.AppendLine(ItemLine(it));
@@ -1155,13 +1160,18 @@ class FolderForm : Form, IGlassHost, IDecoHost
             {
                 WriteFolderFile(filePath, RenderFolderPreview(256), sb.ToString());
                 loadedStamp = File.GetLastWriteTimeUtc(filePath);
-                if (!isolated) Native.NotifyFileChanged(filePath);
+                if (!isolated)
+                {
+                    DesktopRecovery.Remember(recoveryId,filePath,items.ConvertAll(item=>item.Path));
+                    Native.NotifyFileChanged(filePath);
+                }
             }
-            catch (Exception ex) { MessageBox.Show(this, "Couldn't save folder:\n" + ex.Message, Installer.AppName);}
-            return;
+            catch (Exception ex) { if(!isolated)MessageBox.Show(this, "Couldn't save folder or recovery information:\n" + ex.Message, Installer.AppName);return false;}
+            return true;
         }
         File.WriteAllText(cfgPath, sb.ToString(), Encoding.UTF8);
         SavePreviewIcon();
+        return true;
     }
 
     // A .appfolder file is a real .ico (so Explorer shows the live mini-grid as its icon)
@@ -1276,16 +1286,21 @@ class FolderForm : Form, IGlassHost, IDecoHost
         busy = false;
         Save();
     }
+    internal bool AcceptsSettings { get { return !IsDisposed && !Disposing && !closing; } }
     internal void ApplyAppearance(FolderAppearance value)
     {
+        if (!AcceptsSettings) return;
         appearance = value.Copy();
-        Rebuild(); Save();
+        Rebuild();
+        if (!AcceptsSettings) return;
+        Save();
+        if (!AcceptsSettings) return;
         var area = Screen.FromControl(this).WorkingArea;
         Left = Math.Max(area.Left, Math.Min(Left, area.Right - Width));
         Top = Math.Max(area.Top, Math.Min(Top, area.Bottom - Height));
     }
     public void ShowFolderAppearance() { ShowSettings(true); }
-    internal void HoldSettings(bool value) { busy = value; }
+    internal void HoldSettings(bool value) { if (AcceptsSettings) busy = value; }
     Bitmap RenderFolderPreview(int size) { return appearance.CustomIcon(size) ?? RenderPreview(items, size, appearance.PreviewColumns > 0 ? appearance.PreviewColumns : Theme.Grid3 ? 3 : 2); }
 
     void WireTile(Tile t)
@@ -1491,8 +1506,30 @@ class FolderForm : Form, IGlassHost, IDecoHost
         if (i > 0) m.Add("Move left", '', () => MoveItem(it, -1));
         if (i >= 0 && i < items.Count - 1) m.Add("Move right", '', () => MoveItem(it, 1));
         m.AddSeparator();
+        m.Add("Move to Desktop", '?', () =>
+        {
+            try { MoveItemToDesktop(it,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); }
+            catch(Exception ex) { if(!IsDisposed)ShowNote("Couldn't finish moving this item to the desktop:\n"+ex.Message); }
+        });
         m.Add("Remove from folder", '', () => { items.Remove(it); removedPaths.Add(it.Path); Save(); Rebuild(); }, true);
         ShowMenu(m);
+    }
+
+    internal bool MoveItemToDesktop(Item item,string desktop)
+    {
+        if(!AcceptsSettings||!items.Contains(item))return false;
+        DesktopTransfer.Export(item.Path,item.Label,desktop);
+        int index=items.IndexOf(item);
+        bool previouslyRemoved=removedPaths.Contains(item.Path);
+        items.RemoveAt(index);removedPaths.Add(item.Path);
+        if(!Save())
+        {
+            items.Insert(Math.Min(index,items.Count),item);
+            if(!previouslyRemoved)removedPaths.Remove(item.Path);
+            throw new IOException("The desktop shortcut was created, but the Cubby could not be saved. Its item and backup were kept; retry after the save problem is resolved.");
+        }
+        if(!IsDisposed)Rebuild();
+        return true;
     }
 
     // Opens a menu at the pointer; what you pick runs once the menu has gone (so a rename box
@@ -1548,7 +1585,8 @@ class FolderForm : Form, IGlassHost, IDecoHost
     {
         if (settingsCard != null && !settingsCard.IsDisposed) { if (folderOptions) settingsCard.SelectFolderTab(); else settingsCard.Close(); return; }
         if ((DateTime.Now - settingsClosedAt).TotalMilliseconds < 400) return;
-        busy = true;
+        if (!AcceptsSettings) return;
+        busy = true; Interacted = true;
         var card = new SettingsCard(this, SetLook, folderOptions);
         settingsCard = card;
         card.FormClosing += (s, e) => { settingsClosedAt = DateTime.Now; };
@@ -1634,10 +1672,11 @@ class FolderForm : Form, IGlassHost, IDecoHost
     }
 
     // Files dropped on this folder's icon on the Desktop.
-    public void AddDropped(IEnumerable<string> paths) { AddPaths(paths, -1); }
+    public void AddDropped(IEnumerable<string> paths) { AddPaths(paths, -1, true); }
 
-    void AddPaths(IEnumerable<string> paths, int at)
+    void AddPaths(IEnumerable<string> paths, int at, bool moveDesktopShortcuts=false)
     {
+        var moves=new List<KeyValuePair<string,string>>();
         foreach (var p in paths)
         {
             if (IsThisFolder(p)) continue;   // not itself
@@ -1648,12 +1687,29 @@ class FolderForm : Form, IGlassHost, IDecoHost
                 ShowNote("Couldn't save a managed copy of this shortcut. It was not added:\n" + ex.Message);
                 continue;
             }
+            if(moveDesktopShortcuts && !isolated && filePath!=null)moves.Add(new KeyValuePair<string,string>(p,managed));
             removedPaths.Remove(managed);
             if (items.Exists(x => string.Equals(x.Path, managed, StringComparison.OrdinalIgnoreCase))) continue;
             var it = new Item { Path = managed, Label = DefaultLabel(p), Icon = Native.GetIcon(managed), Id = FileTracker.IdOf(managed) };
             if (at >= 0 && at <= items.Count) items.Insert(at++, it); else items.Add(it);
         }
-        Save(); Rebuild();
+        bool saved=Save();
+        if(saved)
+            foreach(var move in moves)
+                try
+                {
+                    ManagedShortcuts.CompleteMove(move.Key,move.Value,
+                        new[]{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)},
+                        new[]{ManagedShortcuts.Root,ManagedShortcuts.LegacyRoot},
+                        ()=>File.Exists(filePath)&&ConfigContainsShortcut(filePath,move.Value));
+                }
+                catch(Exception ex){ShowNote("The Cubby copy was saved, but the desktop original was kept:\n"+ex.Message);}
+        if(!IsDisposed)Rebuild();
+    }
+    internal static bool ConfigContainsShortcut(string file,string path)
+    {
+        foreach(var line in ConfigLines(file))if(line.StartsWith("item="+path+"|",StringComparison.OrdinalIgnoreCase))return true;
+        return false;
     }
 
     void OnDragOverAny(DragEventArgs e)
@@ -1680,7 +1736,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
         }
         else if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
-            AddPaths((string[])e.Data.GetData(DataFormats.FileDrop), at);
+            AddPaths((string[])e.Data.GetData(DataFormats.FileDrop), at, true);
         }
         else if (e.Data.GetDataPresent(DataFormats.UnicodeText))
         {
@@ -1866,10 +1922,11 @@ class FolderForm : Form, IGlassHost, IDecoHost
             }
             Color slot = Theme.Light ? Color.FromArgb(22, 0, 0, 0) : Color.FromArgb(30, 255, 255, 255);
             int n = previewColumns == 2 || previewColumns == 3 ? previewColumns : Theme.Grid3 && list.Count > 4 ? 3 : 2;   // 2x2, or 3x3 for bigger folders if that's the setting
-            float inner = size - 2 * m, cell = inner / (n + 0.6f), gap = (inner - n * cell) / (n + 1);
+            // Both grids occupy the same 86% envelope and 80% combined icon width.
+            float inset = size * .07f, gap = size * .06f / (n - 1), cell = size * .80f / n;
             for (int i = 0; i < n * n; i++)
             {
-                float x = m + gap + (i % n) * (cell + gap), y = m + gap + (i / n) * (cell + gap);
+                float x = inset + (i % n) * (cell + gap), y = inset + (i / n) * (cell + gap);
                 var r = new RectangleF(x, y, cell, cell);
                 if (i < list.Count && list[i].Icon != null) g.DrawImage(list[i].Icon, r);
                 else using (var b = new SolidBrush(slot))
@@ -2151,7 +2208,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
 
     void CloseIfClickedAway()
     {
-        if (IsDisposed || busy || Form.ActiveForm == this) return;
+        if (IsDisposed || Disposing || busy) return;
         IntPtr fg = GetForegroundWindow();
         // Clicking a see-through part lands on the blur window behind it; that's still "inside".
         if (fg == Handle || (BackdropAlive && fg == backdrop.Handle) || IsMyPopup(fg)) return;
@@ -2449,7 +2506,7 @@ class PrismMenu : PrismPopup
     public Action Chosen;   // what was picked (run by the folder once the menu has gone)
     static Font iconFont;
 
-    public PrismMenu(FolderForm folder) : base(folder, 12) { Cursor = Cursors.Hand; }
+    public PrismMenu(FolderForm folder) : base(folder, 12) { Cursor = Cursors.Hand; new PopupDismissal(this, () => Owner, () => true); }
 
     public void Add(string text, char glyph, Action action, bool danger = false) { entries.Add(new Entry { Text = text, Glyph = glyph, Do = action, Danger = danger }); }
     public int PromoHot { set { hot = value; Refresh(); } }                    // for the demo GIF
@@ -2493,7 +2550,7 @@ class PrismMenu : PrismPopup
     protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); Pick(e.Location); }
     public override void GlassMouseMove(Point p) { SetHot(HitTest(p)); }
     public override void GlassMouseUp(MouseEventArgs e) { Pick(PointToClient(Cursor.Position)); }
-    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); BeginInvoke((Action)(() => { if (!IsDisposed && Form.ActiveForm != this) Close(); })); }
+    protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -3288,6 +3345,10 @@ static class HoverWatcher
 
     // Folders this helper has open, by file. Opening them right here (instead of starting a new
     // AppFolder process each time) is what makes hover-open feel instant.
+    internal static void CloseDeletedFolder(string file)
+    {
+        FolderForm form;if(open.TryGetValue(file,out form)&&!form.IsDisposed)form.Close();
+    }
     static readonly Dictionary<string, FolderForm> open = new Dictionary<string, FolderForm>(StringComparer.OrdinalIgnoreCase);
 
     const int SpringMs = 450;   // while dragging: pause this long on a folder and it springs open
@@ -3529,6 +3590,7 @@ static class HoverWatcher
             var warm = new System.Windows.Forms.Timer { Interval = 1500 };
             warm.Tick += (s, e) => { warm.Dispose(); WarmUp(); };
             warm.Start();
+            Application.ApplicationExit+=(s,e)=>DesktopRecovery.Pause();
             DesktopTiles.Open = (file, hover) => OpenFolder(file, false, hover);
             DesktopTiles.Start();
             string candidate = null, opened = null;
@@ -3671,8 +3733,13 @@ static class Installer
             bool firstTime = !IsInstalled;
             Directory.CreateDirectory(Dir);
             StopOtherCopies();   // the hover helper / open folders lock the exe
-            if (!RunningInstalled) File.Copy(Application.ExecutablePath, Exe, true);
+            if (!RunningInstalled)
+            {
+                string staged=Exe+".new";File.Copy(Application.ExecutablePath,staged,true);
+                if(File.Exists(Exe))File.Replace(staged,Exe,Exe+".previous");else File.Move(staged,Exe);
+            }
             bool movedFromOldName = RemoveOldInstall();
+            CategoryIcons.Install(Path.Combine(Dir, "Icons"));
 
             string template = Path.Combine(Dir, "Template" + Ext);
             WriteTemplate();
@@ -3758,16 +3825,15 @@ static class Installer
         Dictionary<string, string> restored = null;
         try
         {
-            if (ManagedShortcuts.List(ManagedShortcuts.Root).Length > 0)
+            if (ManagedShortcuts.HasStoredShortcuts())
             {
                 var choice = quiet ? DialogResult.No : MessageBox.Show(
-                    "Restore managed shortcuts to your desktop before uninstalling?\n\nYes: copy them back, keeping both when names conflict.\nNo: keep the managed copies at:\n" + ManagedShortcuts.Root + "\n\nCancel: keep Cubby installed.",
+                    "Restore managed shortcuts to your desktop before uninstalling?\n\nYes: copy them back, keeping both when names conflict.\nNo: keep the managed copies at:\n" + ManagedShortcuts.StorageLocations + "\n\nCancel: keep Cubby installed.",
                     AppName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (choice == DialogResult.Cancel) return;
                 StopOtherCopies();
                 if (choice == DialogResult.Yes)
-                    restored = ManagedShortcuts.RestoreAll(ManagedShortcuts.Root,
-                        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+                    restored = ManagedShortcuts.RestoreAllRoots(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
             }
         }
         catch (Exception ex)
@@ -3784,6 +3850,7 @@ static class Installer
         try { Registry.CurrentUser.DeleteSubKeyTree(OldUninstallKey, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(PreviousUninstallKey, false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\AppFolder", false); } catch { }
+        DesktopRecovery.Pause();
         StopOtherCopies();
         using (var k = Registry.LocalMachine.OpenSubKey(@"Software\Classes\" + ProgId))
             if (k != null) RunElevated("--machine-unregister");
@@ -3798,8 +3865,8 @@ static class Installer
         catch { }
         if (restored != null)
         {
-            try { ManagedShortcuts.CleanupRestored(ManagedShortcuts.Root, restored); }
-            catch (Exception ex) { MessageBox.Show("Shortcuts were restored. Some managed backup files were kept:\n" + ManagedShortcuts.Root + "\n\n" + ex.Message, AppName); }
+            try { ManagedShortcuts.CleanupAllRoots(restored); }
+            catch (Exception ex) { MessageBox.Show("Shortcuts were restored. Some managed backup files were kept:\n" + ManagedShortcuts.StorageLocations + "\n\n" + ex.Message, AppName); }
         }
         if (!quiet) MessageBox.Show(AppName + " was uninstalled." +
             (Directory.Exists(ManagedShortcuts.Root) ? "\n\nManaged backup files remain at:\n" + ManagedShortcuts.Root : ""), Installer.AppName);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -72,8 +72,48 @@ class FolderFeatureTests
         Check(tiled.TileSize==3&&tiled.TileX==41&&tiled.TileY==82&&tiled.PreviewColumns==3,"Closed tile size, position and preview grid round-trip");
         Check(tiled.Copy().TileSize==3&&tiled.Copy().PreviewColumns==3,"Editing preferences preserves tile and preview settings");
         tiled.Read("tilesize","500");Check(tiled.TileSize==0,"Invalid tile footprint safely falls back to normal icon");
-        Check(DesktopTiles.TileDimensions(2,new Size(80,96))==new Size(160,192),"2 by 2 closed tile has a larger desktop footprint");
-        Check(DesktopTiles.TileDimensions(3,new Size(80,96))==new Size(240,288),"3 by 3 closed tile has a larger desktop footprint");
+        Check(DesktopTiles.TileDimensions(2,new Size(80,96))==new Size(160,182),"2 by 2 closed tile has proportional image and caption regions");
+        Check(DesktopTiles.TileDimensions(3,new Size(80,96))==new Size(240,274),"3 by 3 closed tile keeps the same image to caption ratio");
+        Check(Path.GetFileName(Installer.Dir)=="Cubby" && Path.GetFileName(CubbyStorage.ConfigDirectory)=="Cubby" && Path.GetFileName(Path.GetDirectoryName(ManagedShortcuts.Root))=="Cubby","New install, settings and managed storage directories use Cubby");
+        string legacy=Path.Combine(work,"legacy"), migrated=Path.Combine(work,"migrated.txt");Directory.CreateDirectory(legacy);
+        File.WriteAllText(Path.Combine(legacy,"old.txt"),"title=Legacy");
+        CubbyStorage.CopyLegacyConfigFrom(legacy,"old",migrated);
+        Check(File.ReadAllText(migrated)=="title=Legacy" && File.Exists(Path.Combine(legacy,"old.txt")),"Legacy configuration copied without deleting original");
+        File.WriteAllText(migrated,"title=New");CubbyStorage.CopyLegacyConfigFrom(legacy,"old",migrated);
+        Check(File.ReadAllText(migrated)=="title=New","Migration never overwrites current settings");
+        string installedIcons=Path.Combine(work,"installed-icons");CategoryIcons.Install(installedIcons);
+        foreach(var name in CategoryIcons.Names)
+        {
+            using(var stream=File.OpenRead(Path.Combine(installedIcons,name+".ico")))
+                using(var installed=new FolderAppearance { IconPng=FolderAppearance.ReadIco(stream) }.CustomIcon(256))
+                    Check(installed!=null,"Installed category ICO decodes: "+name);
+            using(var stream=typeof(CategoryIcons).Assembly.GetManifestResourceStream("Category."+name))
+                Check(CategoryIcons.Upgrade(FolderAppearance.ReadIco(stream,256))==CategoryIcons.Read(name),"Legacy category artwork upgrades to original high resolution: "+name);
+            using(var stream=new MemoryStream(Convert.FromBase64String(CategoryIcons.Read(name))))
+            using(var png=Image.FromStream(stream))Check(png.Width==512,"Category source retains 512-pixel artwork: "+name);
+        }
+        using(var picker=new CategoryIconPicker(CategoryIcons.Read("Games")))
+        {
+            Snapshot(picker,Path.Combine(work,"category-picker.png"));
+            picker.Show();
+            foreach(Control control in picker.Controls)if(control is Button && control.Text=="Social")((Button)control).PerformClick();
+            Check(picker.SelectedIcon==CategoryIcons.Read("Social"),"Category gallery selects the chosen embedded artwork");
+        }
+        using(var solid=new Bitmap(64,64))
+        {
+            using(var g=Graphics.FromImage(solid))g.Clear(Color.Magenta);
+            var apps=new System.Collections.Generic.List<Item>();for(int i=0;i<9;i++)apps.Add(new Item { Icon=solid });
+            foreach(int columns in new[]{2,3})
+            using(var preview=FolderForm.RenderPreview(apps,256,columns))
+            {
+                int left=256,right=-1,top=256,bottom=-1,area=0;
+                for(int y=0;y<256;y++)for(int x=0;x<256;x++)
+                { var c=preview.GetPixel(x,y);if(c.R>240&&c.B>240&&c.G<16){left=Math.Min(left,x);right=Math.Max(right,x);top=Math.Min(top,y);bottom=Math.Max(bottom,y);area++;} }
+                Check(Math.Abs(left-18)<=1&&Math.Abs(top-18)<=1&&Math.Abs(right-237)<=1&&Math.Abs(bottom-237)<=1,"Both preview grids use the same tight outer envelope: "+columns);
+                Check(area>40000&&area<44000,"Both grids devote consistent area to app icons: "+columns);
+                preview.Save(Path.Combine(work,"preview-"+columns+".png"));
+            }
+        }
         Check(DesktopTiles.ClampPosition(new Point(1000,-12),new Size(240,288),new Size(800,600))==new Point(560,0),"Tile dragging cannot place it outside desktop bounds");
         loaded.IconPng="invalid base64";Check(loaded.CustomIcon(64)==null,"Malformed icon falls back safely");
         loaded.IconPng=new string('A',512*1024+1);Check(loaded.CustomIcon(64)==null,"Oversized icon config rejected");
@@ -113,7 +153,16 @@ class FolderFeatureTests
                     Check(tile.Width>=144&&tile.Height>=144,"Closed tile actually renders larger than a standard icon");
                     using(var shot=new Bitmap(tile.Width,tile.Height)){tile.DrawToBitmap(shot,new Rectangle(Point.Empty,tile.Size));shot.Save(Path.Combine(work,"closed-tile.png"));}
                 }
+                foreach(int footprint in new[]{2,3})foreach(int columns in new[]{2,3})
+                {
+                    var fixture=new FolderAppearance { TileSize=footprint,PreviewColumns=columns };
+                    using(var preview=FolderForm.RenderPreview(new System.Collections.Generic.List<Item>(),256,columns))FolderForm.WriteFolderFile(folder,preview,"tilesize="+footprint+"\r\npreviewcolumns="+columns+"\r\n");
+                    using(var tile=new DesktopTile(host.Handle,folder,fixture,true))
+                    using(var shot=new Bitmap(tile.Width,tile.Height))
+                    { tile.Show();tile.DrawToBitmap(shot,new Rectangle(Point.Empty,tile.Size));shot.Save(Path.Combine(work,"tile-"+footprint+"-grid-"+columns+".png")); }
+                }
             }
+            form.ApplyAppearance(chosen);
             using(var card=new TestSettingsCard(form,true))
             {
                 card.Pick(13);Check(form.appearance.PreviewColumns==2,"Unified settings change the per-folder preview grid");
@@ -143,7 +192,126 @@ class FolderFeatureTests
             Check(!Config(folder).Contains("customicon="),"Live preview reset removes custom image");
             Check(Config(folder).Contains("windowwidth=0"),"Automatic-size reset persisted");
         }
+        // Reproduce the logged failure: a queued settings action after its folder closed.
+        string beforeClosed=Config(second);
+        using(var closed=new TestFolder(second,Path.Combine(work,"closed-data")))
+        using(var card=new TestSettingsCard(closed,true))
+        {
+            closed.Dispose();closed.ApplyAppearance(new FolderAppearance { Width=800 });card.Pick(32);
+            Check(Config(second)==beforeClosed,"Late settings action on disposed folder is harmless and cannot rewrite its file");
+        }
+        using(var alive=new TestFolder(second,Path.Combine(work,"modal-data")))
+        {
+            var card=new TestSettingsCard(alive,true);alive.HoldSettings(true);card.Dispose();
+            typeof(SettingsCard).GetMethod("FinishPicking",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(card,null);
+            Check(!(bool)typeof(FolderForm).GetField("busy",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(alive),"Closing settings while picker returns releases click-away protection");
+        }
+        using(var popup=new TestDesktop { StartPosition=FormStartPosition.Manual,Location=new Point(-30000,-30000) })
+        using(var glass=new TestDesktop { StartPosition=FormStartPosition.Manual,Location=new Point(-30000,-30000) })
+        {
+            popup.Show();glass.Show();bool picking=true;
+            using(var watcher=new PopupDismissal(popup,()=>glass,()=>!picking))
+            {
+                Check(!PopupDismissal.ShouldDismiss(popup,glass,popup.Handle),"Popup retains focus on its own window");
+                Check(!PopupDismissal.ShouldDismiss(popup,glass,glass.Handle),"Popup retains focus on its glass layer");
+                Check(!PopupDismissal.ShouldDismiss(popup,glass,IntPtr.Zero),"Transient foreground changes do not prematurely close popup");
+                watcher.Check(new IntPtr(12345));Check(!popup.IsDisposed,"Modal image selection suppresses click-away dismissal");
+                picking=false;watcher.Check(new IntPtr(12345));Check(popup.IsDisposed,"Clicking another application dismisses popup even if ActiveForm is stale");
+            }
+        }
+        string highResFile=Path.Combine(work,"high-res.appfolder");
+        using(var fine=new Bitmap(512,512))
+        {
+            for(int y=0;y<512;y++)for(int x=0;x<512;x++)fine.SetPixel(x,y,(x+y)%2==0?Color.White:Color.Black);
+            var sharp=new FolderAppearance { IconPng=FolderAppearance.Encode(fine),TileSize=3 };
+            Check(CategoryIcons.Upgrade(sharp.IconPng)==sharp.IconPng,"Custom artwork is never replaced during category upgrade");
+            using(var stream=new MemoryStream(Convert.FromBase64String(sharp.IconPng)))
+            using(var png=Image.FromStream(stream))Check(png.Width==512,"Embedded custom artwork preserves full 512-pixel resolution");
+            var config=new StringBuilder();sharp.Write(config);
+            using(var red=new Bitmap(256,256)){using(var g=Graphics.FromImage(red))g.Clear(Color.Red);FolderForm.WriteFolderFile(highResFile,red,config.ToString());}
+            var saved=DesktopTiles.Read(highResFile);
+            using(var rendered=DesktopTile.LoadImage(highResFile,saved))
+            {
+                Check(rendered.GetPixel(100,100).R>240 && rendered.GetPixel(101,100).R<16,"Large tile uses original sharp pixels instead of enlarging desktop ICO");
+            }
+        }
         using(var independent=new TestFolder(second,Path.Combine(work,"data3")))Check(independent.appearance.Width==0 && independent.appearance.IconPng=="","Folder preferences remain independent");
+        string recoveryDesktop=Path.Combine(work,"observed-desktop"),recoveryStore=Path.Combine(work,"observed-managed"),recoveryRecords=Path.Combine(work,"observed-records");
+        Directory.CreateDirectory(recoveryDesktop);Directory.CreateDirectory(recoveryStore);
+        string recoveryShortcut=Path.Combine(recoveryStore,"Game.lnk");File.WriteAllText(recoveryShortcut,"test shortcut");
+        string observed=Path.Combine(recoveryDesktop,"Observed.appfolder");File.WriteAllText(observed,"test Cubby");
+        var journal=new ShortcutRecovery(recoveryRecords,new[]{recoveryStore},new[]{recoveryDesktop});string journalId=ShortcutRecovery.IdFor(observed);
+        journal.Remember(journalId,observed,new[]{recoveryShortcut});
+        using(var tracked=new FileStream(observed,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+        {
+            string renamed=Path.Combine(recoveryDesktop,"Renamed.appfolder");File.Move(observed,renamed);
+            string found=DesktopRecovery.PathForHandle(tracked);
+            Check(string.Equals(found,renamed,StringComparison.OrdinalIgnoreCase),"Native tracking follows a desktop Cubby rename");
+            Check(!DesktopRecovery.TryRecover(journal,journal.Read(journalId),found,TimeSpan.FromSeconds(10))&&!File.Exists(Path.Combine(recoveryDesktop,"Game.lnk")),"Rename updates recovery location without restoring shortcuts");
+            string moved=Path.Combine(work,"Moved-off-desktop.appfolder");File.Move(renamed,moved);found=DesktopRecovery.PathForHandle(tracked);
+            Check(!DesktopRecovery.TryRecover(journal,journal.Read(journalId),found,TimeSpan.FromSeconds(10))&&journal.Read(journalId).Desktop=="","Moving a Cubby off desktop does not trigger deletion recovery");
+            File.Move(moved,observed);journal.Remember(journalId,observed,new[]{recoveryShortcut});
+            File.Delete(observed);
+            Check(!DesktopRecovery.TryRecover(journal,journal.Read(journalId),null,TimeSpan.FromSeconds(1)),"Brief missing files during save/replace do not restore shortcuts");
+            Check(DesktopRecovery.TryRecover(journal,journal.Read(journalId),null,TimeSpan.FromSeconds(5))&&File.Exists(Path.Combine(recoveryDesktop,"Game.lnk")),"Permanent desktop deletion restores shortcut after grace period");
+        }
+        File.WriteAllText(observed,"new Cubby");journal.Remember(journalId,observed,new[]{recoveryShortcut});
+        string recycleFolder=Path.Combine(work,"$Recycle.Bin","fixture");Directory.CreateDirectory(recycleFolder);string recycled=Path.Combine(recycleFolder,"recycled.appfolder");File.Move(observed,recycled);
+        Check(DesktopRecovery.TryRecover(journal,journal.Read(journalId),recycled,TimeSpan.FromSeconds(5)),"A Recycle Bin move restores shortcuts even though the Cubby bytes still exist");
+        string releaseVersion=Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+        Func<byte[],string> digest=bytes=>{using(var sha=System.Security.Cryptography.SHA256.Create())return "sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();};
+        byte[] updateZip;
+        using(var zipBytes=new MemoryStream())
+        {
+            using(var zip=new System.IO.Compression.ZipArchive(zipBytes,System.IO.Compression.ZipArchiveMode.Create,true))
+            { var entry=zip.CreateEntry("Cubby-"+releaseVersion+"/Cubby.exe");using(var target=entry.Open())using(var input=File.OpenRead(Assembly.GetExecutingAssembly().Location))input.CopyTo(target);var ignored=zip.CreateEntry("../../ignored.txt");using(var writer=new StreamWriter(ignored.Open()))writer.Write("must not extract"); }
+            updateZip=zipBytes.ToArray();
+        }
+        var release=new GitHubUpdater.Release { tag_name="v"+releaseVersion,assets=new[]{new GitHubUpdater.Asset { name="Cubby-"+releaseVersion+".zip",browser_download_url="https://github.com/dlee0864/Cubby/releases/download/v"+releaseVersion+"/Cubby-"+releaseVersion+".zip",digest=digest(updateZip),size=updateZip.Length }} };
+        var update=GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));
+        Check(update!=null&&update.Version==new Version(releaseVersion),"Updater accepts newer release in the user's repository");
+        Check(GitHubUpdater.Parse(serializer.Serialize(release),Assembly.GetExecutingAssembly().GetName().Version)==null,"Updater never downgrades or reinstalls the same version");
+        release.prerelease=true;Check(GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0))==null,"Updater skips prereleases");release.prerelease=false;
+        release.assets[0].browser_download_url="https://github.com/someone/Other/releases/download/v0.5.0/Cubby-0.5.0.zip";
+        bool updateRejected=false;try{GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));}catch(IOException){updateRejected=true;}
+        Check(updateRejected,"Updater rejects assets outside the specified repository");
+        release.assets[0].browser_download_url="https://github.com/dlee0864/Cubby/releases/download/v"+releaseVersion+"/Cubby-"+releaseVersion+".zip";
+        update=GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));
+        string staged=GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"staged-update"));
+        Check(File.Exists(staged)&&!File.Exists(Path.Combine(work,"ignored.txt")),"Verified update extracts only the executable to a fixed safe filename");
+        updateZip[0]^=1;updateRejected=false;try{GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"corrupt-update"));}catch(IOException){updateRejected=true;}
+        Check(updateRejected&&!Directory.Exists(Path.Combine(work,"corrupt-update")),"Corrupt update is rejected before extraction or replacement");
+        string exportDesktop=Path.Combine(work,"export-desktop"),exportStore=Path.Combine(work,"export-backups");Directory.CreateDirectory(exportDesktop);Directory.CreateDirectory(exportStore);
+        string exportSource=Path.Combine(exportStore,"App.lnk");File.WriteAllText(exportSource,"independent shortcut bytes");
+        string exported=DesktopTransfer.Export(exportSource,"App",exportDesktop);
+        Check(ManagedShortcuts.SameBytes(exportSource,exported)&&File.Exists(exportSource),"Move to Desktop copies and verifies shortcut while preserving shared backup");
+        Check(DesktopTransfer.Export(exportSource,"App",exportDesktop)==exported,"Retry reuses identical desktop shortcut");
+        File.WriteAllText(exported,"different existing shortcut");string conflict=DesktopTransfer.Export(exportSource,"App",exportDesktop);
+        Check(conflict!=exported&&File.ReadAllText(exported)=="different existing shortcut","Move to Desktop preserves name conflicts");
+        string webShortcut=DesktopTransfer.Export("https://example.com/","Example website",exportDesktop);
+        Check(Path.GetExtension(webShortcut)==".url"&&File.ReadAllText(webShortcut).Contains("URL=https://example.com/"),"Website entry becomes a desktop internet shortcut");
+        string documentSource=Path.Combine(work,"Keep document.txt");File.WriteAllText(documentSource,"document contents");
+        string documentShortcut=DesktopTransfer.Export(documentSource,"My document",exportDesktop);
+        Check(Path.GetExtension(documentShortcut)==".lnk"&&File.ReadAllText(documentSource)=="document contents","Document entry creates a link without relocating the document");
+        string exportCubby=Path.Combine(work,"export.appfolder");
+        FolderForm.WriteFolderFile(exportCubby,new Bitmap(256,256),"title=Export\r\nitem="+exportSource+"|App\r\n");
+        using(var movingFolder=new TestFolder(exportCubby,Path.Combine(work,"export-data")))
+        {
+            var selected=movingFolder.PromoItems[0];
+            Check(movingFolder.MoveItemToDesktop(selected,exportDesktop)&&movingFolder.PromoItems.Count==0,"Move to Desktop removes the chosen item after successful export and Cubby save");
+            Check(!Config(exportCubby).Contains("item="+selected.Path+"|"),"Move to Desktop persists item removal in the Cubby file");
+            var missingItem=new Item { Path=Path.Combine(work,"missing-target.exe"),Label="Missing" };movingFolder.PromoItems.Add(missingItem);
+            bool exportFailed=false;try{movingFolder.MoveItemToDesktop(missingItem,exportDesktop);}catch(IOException){exportFailed=true;}
+            Check(exportFailed&&movingFolder.PromoItems.Contains(missingItem),"Failed desktop export retains the Cubby item");
+        }
+        string blockedCubby=Path.Combine(work,"blocked-export.appfolder");FolderForm.WriteFolderFile(blockedCubby,new Bitmap(256,256),"title=Blocked\r\nitem="+exportSource+"|App\r\n");
+        using(var movingFolder=new TestFolder(blockedCubby,Path.Combine(work,"blocked-export-data")))
+        using(var lockedFile=new FileStream(blockedCubby,FileMode.Open,FileAccess.Read,FileShare.Read))
+        {
+            var selected=movingFolder.PromoItems[0];bool saveFailed=false;try{movingFolder.MoveItemToDesktop(selected,exportDesktop);}catch(IOException){saveFailed=true;}
+            Check(saveFailed&&movingFolder.PromoItems.Contains(selected)&&File.Exists(selected.Path),"Cubby save failure retains item and managed backup after desktop export");
+        }
         Console.WriteLine("PASS: "+checks+" folder appearance checks. Only isolated offscreen test windows were used; no installation changes. Test data: "+work);
     }
 }

@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.5.3
+
+- Add Move to Desktop to the context menu for items inside a Cubby.
+- Verify desktop shortcuts before removing the selected Cubby entry; preserve name conflicts and shared backups.
+- Create links for referenced files/folders and internet shortcuts for website entries.
+- Pass 36 shortcut/recovery and 125 folder/integration checks.
+
+## 0.5.2
+
+- Show the running executable version directly below Check for updates in General settings.
+- Verify compilation and inspect the rendered menu.
+
+## 0.5.1
+
+- Remove association-wide icon refresh from ordinary Cubby saves and drops to prevent desktop-wide flashing.
+- Keep targeted file/image refreshes and skip invalid icon-cache indices.
+- Preserve global association refresh during install/uninstall.
+- Build and focused shortcut/recovery checks passed.
+
+## 0.5.0
+
+- Move explicitly dropped desktop shortcuts by default after copy, Cubby-save and recovery-record verification; retain originals on failure.
+- Restore shortcuts when desktop Cubbies are deleted or recycled, using durable snapshots outside the install folder.
+- Follow live Cubby renames/moves, allow a deletion grace period, preserve name conflicts and retain shared backups.
+- Keep the verified restore-on-uninstall choice.
+- Add General > Check for updates for newer stable releases in dlee0864/Cubby, with repository restrictions, SHA-256 and executable-version verification.
+- Replace installed executables atomically and retain the previous executable.
+- Pass 36 shortcut/recovery checks and 116 folder/integration checks.
+
+## 0.4.2
+
+- Dismiss settings and context menus using the actual Windows foreground window rather than stale ActiveForm state.
+- Retain popups during image selection and release click-away protection if settings close while the picker returns.
+- Ignore stale settings actions on closing/disposed folders and guard against disposal during save notifications.
+- Embed full-resolution category PNGs and draw large tiles directly from embedded artwork instead of the desktop ICO.
+- Upgrade recognized 0.4.1 category images automatically without changing arbitrary custom images.
+- Pass 21 shortcut and 104 folder checks, including focused regressions for both reported problems.
+
+## 0.4.1
+
+- Replace all eight category icons with approved matte earth-tone artwork.
+- Preserve the original category designs and use Deep Olive, Sage, Ochre, Rust and Sand.
+- Verify icon formats, embedded resources and package contents; no application behavior changes.
+
+## 0.4.0
+
+- Give both preview grids identical outer padding and combined icon coverage.
+- Use proportional artwork and caption regions in both closed tile sizes.
+- Refresh existing previews on helper startup with an updated rendering signature.
+- Use Cubby for new settings and managed-shortcut directories; preserve old data and include legacy backups in uninstall restoration.
+- Add eight matching category icons, a visual settings picker, installed ICOs and PNG copies in the package.
+- Pass 21 shortcut checks and 78 folder-feature checks, including rendering, category installation and selection, and legacy configuration preservation.
+
 ## 0.3.0
 
 - Integrate folder controls into the original glass settings, using General and This Cubby tabs.

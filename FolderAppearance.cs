@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -61,10 +61,15 @@ class FolderAppearance
         }
         return bitmap;
     }
-    public static string Encode(Image image)
+    public static string Encode(Image image, int size = 512)
     {
-        using (var bitmap = Normalize(image, 256))
-        using (var stream = new MemoryStream()) { bitmap.Save(stream, ImageFormat.Png); return Convert.ToBase64String(stream.ToArray()); }
+        using (var bitmap = Normalize(image, size))
+        using (var stream = new MemoryStream())
+        {
+            bitmap.Save(stream, ImageFormat.Png);
+            string data = Convert.ToBase64String(stream.ToArray());
+            return data.Length > 512 * 1024 && size > 256 ? Encode(image, 256) : data;
+        }
     }
     public Bitmap CustomIcon(int size)
     {
@@ -83,7 +88,7 @@ class FolderAppearance
             using (var stream = File.OpenRead(path)) return ReadIco(stream);
         using (var image = Image.FromFile(path)) return Encode(image);
     }
-    public static string ReadIco(Stream stream)
+    public static string ReadIco(Stream stream, int size = 512)
     {
         using (var copy = new MemoryStream())
         {
@@ -108,9 +113,9 @@ class FolderAppearance
                 }
                 if (bestLength > 0)
                     using (var png = new MemoryStream(bytes, bestOffset, bestLength))
-                    using (var image = Image.FromStream(png)) return Encode(image);
+                    using (var image = Image.FromStream(png)) return Encode(image, size);
                 using (var icon = new Icon(new MemoryStream(bytes), new Size(48, 48)))
-                using (var bitmap = icon.ToBitmap()) return Encode(bitmap);
+                using (var bitmap = icon.ToBitmap()) return Encode(bitmap, size);
             }
         }
     }
