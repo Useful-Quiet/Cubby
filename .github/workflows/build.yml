@@ -2,6 +2,7 @@ name: Build Cubby
 on:
   pull_request:
     branches: [main]
+    paths: ['**.cs', '*.ps1', '.github/workflows/build.yml', 'release-notes/**', 'Icons/**', 'AppIcon.ico']
   push:
     branches: [main]
     paths: ['.github/release-request.txt']

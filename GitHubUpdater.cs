@@ -14,7 +14,7 @@ static class GitHubUpdater
     public const string Repository="dlee0864/Cubby";
     internal const long RepositoryId=1495425085;
     internal const string DestinationRepository="Useful-Quiet/Cubby";
-    const string IdentityApi="https://api.github.com/repositories/"+RepositoryId;
+    static readonly string IdentityApi="https://api.github.com/repositories/"+RepositoryId;
     internal sealed class Identity { public long id;public string full_name; }
     internal static string ValidateIdentity(string json)
     {
