@@ -1,5 +1,7 @@
 name: Build Cubby
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths: ['.github/release-request.txt']
@@ -60,6 +62,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Cubby-release-package
@@ -75,6 +78,7 @@ jobs:
           $releases = gh api "repos/$env:GH_REPO/releases?per_page=100"
           if ($LASTEXITCODE -ne 0) { throw 'Could not check existing releases' }
           if (@($releases | ConvertFrom-Json | Where-Object tag_name -eq $tag).Count -gt 0) { Write-Host 'Release already exists; preserving its assets.'; exit 0 }
-          $notes = 'Solid appearance is now the only active mode. Existing glass preferences migrate to solid; glass source is retained for future development. Other settings, palettes and functionality are preserved. Extract the ZIP and run Cubby.exe to upgrade, or use Check for updates. Build and isolated checks passed. The executable is unsigned.'
-          gh release create $tag "Cubby-$env:VERSION.zip" SHA256SUMS.txt --target $env:GITHUB_SHA --title "Cubby $env:VERSION" --notes $notes --latest
+          $notesPath = "release-notes/$env:VERSION.md"
+          if (!(Test-Path -LiteralPath $notesPath)) { throw "Missing version-specific release notes: $notesPath" }
+          gh release create $tag "Cubby-$env:VERSION.zip" SHA256SUMS.txt --target $env:GITHUB_SHA --title "Cubby $env:VERSION" --notes-file $notesPath --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

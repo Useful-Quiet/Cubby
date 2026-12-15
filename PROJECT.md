@@ -6,11 +6,11 @@ GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGEN
 
 | Item | Evidence / status |
 | --- | --- |
-| Application source | 0.5.4; assembly/file version 0.5.4.0 in Cubby.cs. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
+| Application source | 0.5.5 candidate; assembly/file version 0.5.5.0 in Cubby.cs. Latest published baseline remains 0.5.4. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
 | Published release | [v0.5.4](https://github.com/dlee0864/Cubby/releases/tag/v0.5.4), published 2026-12-15 UTC; ZIP and SHA256SUMS.txt verified present. |
 | Compilation and automated checks | [Actions run 49441139204](https://github.com/dlee0864/Cubby/actions/runs/49441139204) succeeded at the application baseline. Logs confirm compilation, 36 shortcut/recovery checks and 131 folder checks (167 total); packaging and release jobs succeeded. No new build/tests were run for this documentation audit. |
 | Installed version | Not verified. A published release does not establish an installed version. |
-| Owner acceptance | David confirmed on 2026-12-15 that 0.5.4 has not yet been tested. Installed appearance, settings preservation and normal Windows/Explorer behavior remain pending. |
+| Owner acceptance | David explicitly approved 0.5.4 on 2026-12-15. Individual observations were not supplied. 0.5.5 installed acceptance remains pending. |
 
 Release ZIP SHA-256: `b7535d2acc9ad58ccf8c431bfbdb42e08c1dfd1f0d69a9daa8d7ea794f626cd9`.
 Published history includes 0.1.0, 0.2.0, 0.3.0, 0.5.3 and 0.5.4. Intermediate changelog versions describe development stages, not necessarily separate published releases. The 0.5.3 ZIP digest remains unchanged from its original publication.
@@ -23,7 +23,7 @@ Windows 11 desktop app folders derived from Prysm Folder by Peteboii (MIT). Pres
 - Shortcut preservation is critical: verify independent copies and persisted state before consuming desktop originals; retain backups and conflicting files. Removing a folder entry is distinct from deleting its target. Uninstall restoration must verify success before cleanup.
 - 0.5.4 temporarily supports solid appearance only. `Theme.GlassAvailable = false` gates the retained glass renderer. `Settings.ResolveGlass` writes Glass=0 and retains an existing previous choice once in GlassBeforeSolidMigration. Other preferences are not reset. Do not re-enable glass without approval and light/dark wallpaper validation.
 - Approved category artwork uses matte Deep Olive with Sage, Ochre, Rust and Sand. Preserve assets and verify their exact colors before reuse. Runtime UI still follows Windows light/dark palettes with its existing blue accent; the shared brand palette is not authorization to recolor existing UI.
-- Preserve updater repository `dlee0864/Cubby`, public release URLs, settings/data locations and recovery contracts. Useful Quiet framework adoption does not transfer the repository.
+- Migration initiative authorizes compatibility with `dlee0864/Cubby` and `Useful-Quiet/Cubby` only; no ownership transfer. Preserve public releases, settings/data locations and recovery contracts.
 
 ## Development and release contract
 
@@ -34,8 +34,24 @@ Read [.github/workflows/build.yml](.github/workflows/build.yml) before preparing
 - Existing releases/assets must remain intact. Keep genuine failure reporting; do not suppress failed steps. Normal notification settings were not changed by this audit.
 - Builds are unsigned. Automated checks use isolated fixtures; they do not replace installed Windows/Explorer acceptance.
 
-Known workflow limitations: stable publishing is gated by build success, not a separate owner-acceptance approval; enforce acceptance before using a publishing trigger. Release notes are currently hard-coded for 0.5.4; make them version-specific in the next approved application development cycle before publishing another version. These gaps are recorded, not changed by this documentation-only integration.
+Stable publishing remains gated by build success, not a separate owner-acceptance approval; enforce acceptance before using a publishing trigger. Release publication now requires release-notes/<version>.md and fails if absent. Pull requests run the existing Windows build/check/package job without publishing; this is the single candidate trigger for this cycle. Do not dispatch or change release-request.txt for the same candidate.
 
-## Next work
+## Migration compatibility cycle — 2026-12-15
 
-Complete the existing 0.5.4 acceptance cycle: install/update, confirm the displayed version, solid readability on light/dark backgrounds, saved settings, folder/menu behavior, tile/grid/icon quality and shortcut/recovery behavior using safe test shortcuts. Record observations and any regressions separately from automated results. No new feature or application change is approved by framework integration.
+0.5.4 acceptance gate completed by explicit owner approval. No independent installed observations were available in this Linux workspace. Candidate 0.5.5 changes only updater routing/validation, regression fixtures, version-specific release notes and supporting workflow/docs. No installer, data, managed shortcut or recovery implementation changes.
+
+Reference audit at baseline `975ec4f54984bdfdf2e396fe6f62bb3ca1d4965e` (all tracked files including hidden workflow files):
+
+| Reference | Disposition |
+| --- | --- |
+| GitHubUpdater.cs old API and download prefix | Resolve stable repository ID 1495425085; require matching ID and one of the two exact authorized full names. Use current owner's endpoint and accept only the two authorized HTTPS asset prefixes. |
+| FolderFeatureTests.cs old-owner fixtures | Retain legacy fixtures and add destination, identity mismatch, URL authority/path, malformed digest/size/version and executable-version mismatch cases. Existing staging/checksum and recovery tests retained. |
+| README.md update contract | Document both authorized locations and manual-upgrade limitation. |
+| PROJECT.md release/commit/run links; CHANGELOG.md and NOTICE.md historical owner | Retain historical evidence and attribution. |
+| AGENTS.md/shared standards URLs; README.md/NOTICE.md upstream URLs | Retain Useful Quiet standards and Peteboii upstream links. |
+| Cubby.cs generic github.com sample shortcuts | Retain sample website references; no repository dependency. |
+| build.yml publication repository | Already uses github.repository; release notes now selected by version, missing notes fail closed. |
+
+Validation: source review and diff checks only at preparation. Linux has no Windows Framework compiler/metadata or PowerShell; Windows compilation and regression evidence must come from the candidate PR run. Existing 0.5.4 release API reconfirmed ZIP size 9,663,953 and GitHub digest matching the recorded SHA-256; no asset was replaced. Latest published baseline remains unchanged.
+
+Next: inspect candidate Windows compilation/tests/package results, then install 0.5.5 and verify updates, preferences, shortcuts and recovery using safe fixtures. Publish only after candidate acceptance. Migration is not ready until compatibility release is published, installed and accepted. Destination collision, organization Actions policy/access and transfer checkpoints remain coordinator gates; actual post-transfer newer-version installation is mandatory. No ownership transfer performed.
