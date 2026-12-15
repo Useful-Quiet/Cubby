@@ -4,3 +4,5 @@ Verify source/ref, scope and relevant files; distinguish source, published and i
 Before closing a development cycle, update PROJECT.md and CHANGELOG.md with actual evidence, user acceptance and outstanding limitations. Do not claim compilation or tests that were not run.
 
 Read README.md for architecture, compatibility, recovery and update contracts; CHANGELOG.md for historical decisions. Shortcut preservation and verified recovery are critical. Do not change updater repository or restore behavior without approval. Read build.yml before triggering a candidate.
+
+GitHub documentation is the permanent project context; do not rely on chat history as the project record. Retrieve narrowly, and keep PROJECT.md current with source/release/installed/acceptance evidence. A documentation-only cycle updates documentation without application builds or version changes. Resume the pending acceptance/development step recorded in PROJECT.md after context integration; do not infer approval for new features.

@@ -35,7 +35,7 @@ Cubby replaces the previous personal build's startup/uninstall registration. Exi
 
 ## Folder size and icon
 
-Open a folder, click its gear, then select **This Cubby**. All controls use the same glass settings surface; there is no separate appearance dialog. **General** retains the hover, animation, look and corner preferences. Right-clicking empty space and choosing **Folder size and icon...** also opens **This Cubby**.
+Open a folder, click its gear, then select **This Cubby**. All controls use the same solid settings surface; there is no separate appearance dialog. **General** retains hover, animation and corner preferences and shows solid appearance. Right-clicking empty space and choosing **Folder size and icon...** also opens **This Cubby**.
 
 **Closed Cubby size** changes the desktop footprint: **Icon** uses the regular Windows icon, while **2x2 tile** and **3x3 tile** create larger closed desktop tiles. Drag a tile to move it. Its position is saved with the folder. Place tiles in a clear desktop area; they do not reserve cells or rearrange neighboring icons. Tiles require the background helper and a Cubby file directly on the desktop. The original file remains underneath its tile and becomes accessible as a normal icon if the helper stops; it is never hidden or deleted by the tile feature.
 
@@ -55,6 +55,8 @@ Choose **Cubby** in Windows Settings > Apps, then choose whether to restore mana
 
 Documents, actual folders, executables and plain website addresses remain references; Cubby does not duplicate their contents. Removing an entry from a Cubby folder retains any managed shortcut copy until uninstall.
 
+For current source, release, test evidence and owner acceptance, see [PROJECT.md](PROJECT.md). Development follows [AGENTS.md](AGENTS.md) and the Useful Quiet Development Framework.
+
 ## Build and test
 
 Run `build.ps1` from PowerShell on Windows 11 with .NET Framework 4.8 and Windows metadata references present. No external package downloads are performed. The build creates `Cubby.exe` without launching or installing it. `make-icon.ps1` regenerates the app ICO. `make-category-icons.ps1` extracts the eight icons from CategorySheet.png and builds seven-resolution ICOs.
@@ -71,7 +73,7 @@ Version 0.4.1 replaces the category artwork with the approved matte earth-tone d
 
 Version 0.4.2 fixes popup dismissal when focus moves outside Cubby and protects against settings callbacks after a folder closes. Category artwork is embedded at 512 pixels and large tiles render the embedded image directly, avoiding enlargement of the 256-pixel Windows desktop ICO. Existing 0.4.1 category images are recognized and upgraded automatically; arbitrary custom images retain their current saved data. Reselect an original custom image if its earlier saved copy was reduced in size.
 
-Validation: 21 shortcut checks and 104 folder checks, including regression cases for stale popup focus, modal picker completion after closure, disposed-folder settings callbacks, category-image upgrades and sharp 512-pixel tile rendering. These are isolated checks; the current installed app and desktop were not altered.
+Validation for 0.4.2 (historical): 21 shortcut checks and 104 folder checks, including regression cases for stale popup focus, modal picker completion after closure, disposed-folder settings callbacks, category-image upgrades and sharp 512-pixel tile rendering. These are isolated checks; the current installed app and desktop were not altered.
 
 ## Move shortcuts and desktop deletion recovery (0.5.0)
 

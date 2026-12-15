@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — documentation only
+
+- Adopt the Useful Quiet Development Framework as the permanent development process; maintain GitHub project context each cycle and retrieve standards/source selectively.
+- Reconcile 0.5.4 source, published assets and successful Actions evidence: compilation plus 36 shortcut/recovery and 131 folder checks. Owner confirmed installed-app testing is still pending on 2026-12-15.
+- Correct stale glass UI wording, preserve product/design/recovery/attribution decisions, and record acceptance and release-workflow limitations in PROJECT.md.
+- No application code/version, workflow, release request, tag or existing release changed; no build or test run requested for this documentation update.
+
+
 ## 0.5.4
 
 - Temporarily disable acrylic and see-through modes, retaining their source behind a release flag.
