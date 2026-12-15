@@ -8,7 +8,7 @@ Cubby is a community modification of [Prysm Folder by Peteboii](https://github.c
 
 - Compact desktop folders with live miniature icon grids.
 - Open by hovering or double-clicking; hovering can be disabled.
-- Glass or solid appearance, animation controls, and rounded or sharper corners.
+- Solid appearance, animation controls, and rounded or sharper corners.
 - Managed copies of `.lnk` and `.url` files, allowing desktop originals to be removed after confirming the copies work.
 - Collision-safe desktop restoration during uninstall. Failed restoration preserves the managed copies and cancels uninstall.
 - Custom embedded app icon.
@@ -63,7 +63,7 @@ Run `test.ps1` for isolated shortcut-storage and folder-appearance tests. They d
 
 ## Versions and provenance
 
-The current version is **0.5.3**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
+The current version is **0.5.4**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
 
 The 0.5.3 source includes the changes since the 0.3.0 baseline, documented in CHANGELOG.md.
 
@@ -100,4 +100,11 @@ Version 0.5.2 displays the running app version directly below Check for updates 
 Right-click an item inside a Cubby and choose **Move to Desktop**. Existing .lnk/.url shortcut files are copied back and verified. Programs, documents and actual folders get a desktop shortcut to their current location; plain website entries get an internet shortcut. Actual targets are not relocated. Conflicting names are numbered and identical shortcut copies are reused. Cubby removes only that item's entry after the export and Cubby save succeed. Managed backups are retained for other Cubbies and uninstall restoration. If export or save fails, the item is retained and an error is shown; a desktop copy already created during a failed save is kept for safety.
 
 Validation for 0.5.3: 36 shortcut/recovery checks and 125 folder/integration checks, including desktop export, collisions, shared-backup preservation, website/document links, persisted removal, missing targets and failed Cubby saves.
+
+
+## Appearance and development
+
+Acrylic and see-through modes are temporarily unavailable. Saved glass users migrate to solid while other settings and palettes remain intact. The glass renderer and previous preference are retained for future work.
+
+Group related source changes before requesting a build. Ordinary source commits do not trigger Actions. When a version is ready, update .github/release-request.txt once, or manually run Build Cubby (publish is optional and defaults off). Do not also push a build-triggering tag. Publishing requires successful compilation and isolated checks; existing releases are never replaced. Normal failed-run notifications remain enabled; no failures are suppressed.
 

@@ -1,0 +1,80 @@
+name: Build Cubby
+on:
+  push:
+    branches: [main]
+    paths: ['.github/release-request.txt']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish after successful compilation and tests
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: cubby-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Cubby
+        shell: powershell
+        run: ./build.ps1
+      - name: Run isolated checks
+        shell: powershell
+        run: ./test.ps1
+      - name: Package verified build
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path Cubby.exe).Path).Version.ToString(3)
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and (Get-Content .github/release-request.txt -Raw).Trim() -ne $version) { throw 'Release request version mismatch' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          $package = Join-Path $PWD "dist/Cubby-$version"
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          Get-ChildItem -File | Where-Object { $_.Name -notin @('.gitignore','SHA256SUMS.txt') } | Copy-Item -Destination $package
+          Copy-Item Icons -Destination $package -Recurse
+          Set-Content (Join-Path $package 'SOURCE-COMMIT.txt') $env:GITHUB_SHA -Encoding utf8
+          $manifest = Get-ChildItem $package -Recurse -File | Sort-Object FullName | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\','/') }
+          $manifest | Set-Content (Join-Path $package 'SHA256SUMS.txt') -Encoding utf8
+          $zip = "dist/Cubby-$version.zip"
+          Compress-Archive -LiteralPath $package -DestinationPath $zip
+          '{0}  Cubby-{1}.zip' -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(), $version | Set-Content dist/SHA256SUMS.txt -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cubby-release-package
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Cubby-release-package
+      - name: Publish without replacing existing releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$env:VERSION"
+          $releases = gh api "repos/$env:GH_REPO/releases?per_page=100"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check existing releases' }
+          if (@($releases | ConvertFrom-Json | Where-Object tag_name -eq $tag).Count -gt 0) { Write-Host 'Release already exists; preserving its assets.'; exit 0 }
+          $notes = 'Solid appearance is now the only active mode. Existing glass preferences migrate to solid; glass source is retained for future development. Other settings, palettes and functionality are preserved. Extract the ZIP and run Cubby.exe to upgrade, or use Check for updates. Build and isolated checks passed. The executable is unsigned.'
+          gh release create $tag "Cubby-$env:VERSION.zip" SHA256SUMS.txt --target $env:GITHUB_SHA --title "Cubby $env:VERSION" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

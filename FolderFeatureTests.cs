@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -42,7 +42,18 @@ class FolderFeatureTests
     [STAThread]
     static void Main(string[] args)
     {
-        Application.EnableVisualStyles(); Theme.Load();
+        Application.EnableVisualStyles(); Theme.Apply(false, false);
+        var prefs = new System.Collections.Generic.Dictionary<string,int> { { "Glass", 1 }, { "Animations", 0 }, { "SharpCorners", 1 } };
+        Func<string,int,int> read = (key, fallback) => prefs.ContainsKey(key) ? prefs[key] : fallback;
+        Action<string,int> write = (key, value) => prefs[key] = value;
+        Check(!Settings.ResolveGlass(read, write) && prefs["Glass"] == 0, "Existing glass preference migrates to solid");
+        Check(prefs["GlassBeforeSolidMigration"] == 1 && prefs["Animations"] == 0 && prefs["SharpCorners"] == 1, "Migration retains old glass choice and unrelated settings");
+        Check(!Settings.ResolveGlass(read, (key,value) => { throw new Exception("Repeated migration write"); }), "Migration is idempotent");
+        prefs.Clear();
+        Check(!Settings.ResolveGlass(read, write) && prefs["Glass"] == 0, "New users default to solid");
+        Theme.Apply(false, true); Check(!Theme.Glass && Theme.Bg == Theme.Panel, "Dark theme rejects glass requests");
+        Theme.Apply(true, true); Check(!Theme.Glass && Theme.Bg == Theme.Panel, "Light theme rejects glass requests");
+        Theme.Apply(false, false);
         string work = Path.Combine(Path.GetFullPath(args[0]), "appearance-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         var options = new FolderAppearance();

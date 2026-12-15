@@ -1,4 +1,4 @@
-﻿// Cubby: managed desktop shortcuts, deletion recovery, and manual GitHub release updates.
+// Cubby: managed desktop shortcuts, deletion recovery, and manual GitHub release updates.
 // Custom app icon embedded; original MIT copyright retained in LICENSE.
 // Cubby - phone-style app folders for the Windows desktop.
 // Derived from Prysm Folder by Peteboii (MIT). See LICENSE and NOTICE.md.
@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Cubby")]
 [assembly: AssemblyProduct("Cubby")]
 [assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
-[assembly: AssemblyVersion("0.5.3.0")]
-[assembly: AssemblyFileVersion("0.5.3.0")]
+[assembly: AssemblyVersion("0.5.4.0")]
+[assembly: AssemblyFileVersion("0.5.4.0")]
 
 class Item
 {
@@ -278,7 +278,19 @@ static class Settings
     }
 
     public static bool HoverOpen { get { return Get("HoverOpen", 1) != 0; } set { Set("HoverOpen", value ? 1 : 0); } }
-    public static bool Glass { get { return Get("Glass", 1) != 0; } set { Set("Glass", value ? 1 : 0); } }
+    // Keep the old preference for future glass development; migrate only appearance.
+    internal static bool ResolveGlass(Func<string,int,int> read, Action<string,int> write)
+    {
+        if (Theme.GlassAvailable) return read("Glass", 0) != 0;
+        int previous = read("Glass", -1);
+        if (previous != 0)
+        {
+            if (previous >= 0 && read("GlassBeforeSolidMigration", -1) < 0) write("GlassBeforeSolidMigration", previous);
+            write("Glass", 0);
+        }
+        return false;
+    }
+    public static bool Glass { get { return ResolveGlass(Get, Set); } set { Set("Glass", Theme.GlassAvailable && value ? 1 : 0); } }
     // Desktop icon: 3x3 mini-grid once a folder has more than 4 apps (true), or always 2x2 (false)
     public static bool IconGrid3 { get { return Get("IconGrid3", 1) != 0; } set { Set("IconGrid3", value ? 1 : 0); } }
     // Animations: folders, menus and cards fade/spring in and out (true), or appear instantly (false)
@@ -375,7 +387,11 @@ class Toast : Form
 // hairlines on top of it, #4cc2ff accent, Segoe UI Variable. Follows Windows light/dark mode.
 static class Theme
 {
-    public static bool Light, Glass;
+    public static bool Light;
+    // Temporary release gate. Glass composition/rendering code remains below.
+    public static readonly bool GlassAvailable = false;
+    static bool requestedGlass;
+    public static bool Glass { get { return GlassAvailable && requestedGlass; } set { requestedGlass = value; } }
     public static Color Panel, Fg, Fg2, Dim, Ink05, Ink07, Ink08, Ink12, Ink18, Line, Rim;
     public static readonly Color Accent = Color.FromArgb(0x4c, 0xc2, 0xff);
 
@@ -629,7 +645,7 @@ class CloseButton : Control
             {
                 gearFont = Theme.IconFont(9.5f);
             }
-            FolderForm.TextCentered(g, "", gearFont, GearRect(), hover ? Theme.Fg : Theme.Fg2);
+            FolderForm.TextCentered(g, "?", gearFont, GearRect(), hover ? Theme.Fg : Theme.Fg2);
         }
     }
 
@@ -638,7 +654,7 @@ class CloseButton : Control
     Size gearShiftFor; Point gearShift;
     Rectangle GearRect()
     {
-        if (gearShiftFor != Size) { gearShift = InkShift("", gearFont, Size); gearShiftFor = Size; }
+        if (gearShiftFor != Size) { gearShift = InkShift("?", gearFont, Size); gearShiftFor = Size; }
         return new Rectangle(gearShift.X, gearShift.Y, Width, Height);
     }
 
@@ -1443,13 +1459,13 @@ class FolderForm : Form, IGlassHost, IDecoHost
     void ShowBackgroundMenu()
     {
         var m = new PrismMenu(this);
-        m.Add("Add a website...", '', AddWebsite);
+        m.Add("Add a website...", '?', AddWebsite);
         if (filePath == null)
-            m.Add("Put a shortcut on the Desktop", '', () => CreateDesktopShortcut(id, title));
+            m.Add("Put a shortcut on the Desktop", '?', () => CreateDesktopShortcut(id, title));
         m.Add("Folder size and icon...", '\uE790', ShowFolderAppearance);
-        m.Add("Create another folder...", '', NewFolder);
+        m.Add("Create another folder...", '?', NewFolder);
         m.AddSeparator();
-        m.Add("Close", '', Close, true);
+        m.Add("Close", '?', Close, true);
         ShowMenu(m);
     }
 
@@ -1457,9 +1473,9 @@ class FolderForm : Form, IGlassHost, IDecoHost
     void ShowAddMenu()
     {
         var m = new PrismMenu(this);
-        m.Add("Apps or files...", '', AddFiles);
-        m.Add("A folder...", '', AddFolder);
-        m.Add("A website...", '', AddWebsite);
+        m.Add("Apps or files...", '?', AddFiles);
+        m.Add("A folder...", '?', AddFolder);
+        m.Add("A website...", '?', AddWebsite);
         ShowMenu(m);
     }
 
@@ -1481,7 +1497,7 @@ class FolderForm : Form, IGlassHost, IDecoHost
     void ShowNote(string text)
     {
         var m = new PrismMenu(this);
-        m.Add(text, '', null);
+        m.Add(text, '?', null);
         ShowMenu(m);
     }
 
@@ -1490,28 +1506,28 @@ class FolderForm : Form, IGlassHost, IDecoHost
     {
         var it = t.Item;
         var m = new PrismMenu(this);
-        m.Add("Open", '', () => Launch(it));
+        m.Add("Open", '?', () => Launch(it));
         if (!Native.IsUrl(it.Path))
         {
-            m.Add("Run as administrator", '', () => Launch(it, true));
-            m.Add("Open file location", '', () => OpenLocation(it));
+            m.Add("Run as administrator", '?', () => Launch(it, true));
+            m.Add("Open file location", '?', () => OpenLocation(it));
         }
         m.AddSeparator();
-        m.Add("Rename", '', () =>
+        m.Add("Rename", '?', () =>
         {
             string n = Prompt("Rename", "Name shown under the icon", it.Label);
             if (!string.IsNullOrEmpty(n)) { it.Label = n; Save(); Rebuild(); }
         });
         int i = items.IndexOf(it);
-        if (i > 0) m.Add("Move left", '', () => MoveItem(it, -1));
-        if (i >= 0 && i < items.Count - 1) m.Add("Move right", '', () => MoveItem(it, 1));
+        if (i > 0) m.Add("Move left", '?', () => MoveItem(it, -1));
+        if (i >= 0 && i < items.Count - 1) m.Add("Move right", '?', () => MoveItem(it, 1));
         m.AddSeparator();
         m.Add("Move to Desktop", '?', () =>
         {
             try { MoveItemToDesktop(it,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); }
             catch(Exception ex) { if(!IsDisposed)ShowNote("Couldn't finish moving this item to the desktop:\n"+ex.Message); }
         });
-        m.Add("Remove from folder", '', () => { items.Remove(it); removedPaths.Add(it.Path); Save(); Rebuild(); }, true);
+        m.Add("Remove from folder", '?', () => { items.Remove(it); removedPaths.Add(it.Path); Save(); Rebuild(); }, true);
         ShowMenu(m);
     }
 
@@ -5028,7 +5044,7 @@ static class Promo
             {
                 Theme.Grid3 = grid3;
                 using (var icon = FolderForm.RenderPreview(items, 256)) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(icon, x, 60, 220, 220); }
-                Caption(g, grid3 ? "3 × 3" : "2 × 2", new Rectangle(x - 60, 300, 340, 60), 14f, true, true);
+                Caption(g, grid3 ? "3 x 3" : "2 x 2", new Rectangle(x - 60, 300, 340, 60), 14f, true, true);
                 x += 480;
             }
             Theme.Grid3 = true;
@@ -5444,14 +5460,14 @@ static class Program
             }
             using (var m = new PrismMenu(f))
             {
-                m.Add("Open", '', null);
-                m.Add("Run as administrator", '', null);
-                m.Add("Open file location", '', null);
+                m.Add("Open", '?', null);
+                m.Add("Run as administrator", '?', null);
+                m.Add("Open file location", '?', null);
                 m.AddSeparator();
-                m.Add("Rename", '', null);
-                m.Add("Move right", '', null);
+                m.Add("Rename", '?', null);
+                m.Add("Move right", '?', null);
                 m.AddSeparator();
-                m.Add("Remove from folder", '', null, true);
+                m.Add("Remove from folder", '?', null, true);
                 m.Measure();
                 using (var bmp = new Bitmap(m.Width, m.Height))
                 {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -37,7 +37,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
         if(!folderTab)
         {
             Add(2,14,96,300,48);Add(3,14,150,300,48);
-            Add(4,14,238,150,36);Add(5,164,238,150,36);
+            Add(5,14,238,300,36);
             Add(6,14,324,150,36);Add(7,164,324,150,36);Add(8,14,382,300,36);
         }
         else
@@ -86,7 +86,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             if(key==8){CheckForUpdates();return;}
             if(key==2&&Installer.IsInstalled)Settings.HoverOpen=!Settings.HoverOpen;
             if(key==3)Settings.Animations=!Settings.Animations;
-            if(key==4||key==5){bool value=key==4;if(value!=Theme.Glass){Close();setLook(value);}return;}
+            if(key==4||key==5)return; // Glass selection is temporarily unavailable.
             if(key==6||key==7){bool value=key==7;if(value!=Theme.Sharp){Close();folder.SetCorners(value);}return;}
             Invalidate();return;
         }
@@ -174,17 +174,17 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             FolderForm.DrawLabel(g,"Open by hovering",font,new Rectangle(Px(14),Px(101),Px(235),Px(22)),Theme.Fg,false);
             Label(g,"Point at a Cubby to open it",122);
             FolderForm.DrawLabel(g,"Animations",font,new Rectangle(Px(14),Px(155),Px(235),Px(22)),Theme.Fg,false);Label(g,"Smooth opening and closing",176);
-            Label(g,"Look",210);Center(g,"See-through",targets[4],Selected(4));Center(g,"Solid",targets[5],Selected(5));
+            Label(g,"Appearance",210);Center(g,"Solid",targets[5],true);
             Center(g,updating?"Checking / downloading...":"Check for updates",targets[8],false);
             FolderForm.TextCentered(g,"Version "+typeof(SettingsCard).Assembly.GetName().Version.ToString(3),small,new Rectangle(Px(14),Px(425),Width-Px(28),Px(22)),Theme.Dim);
             Label(g,"Corners",296);Center(g,"Rounded",targets[6],Selected(6));Center(g,"Sharper",targets[7],Selected(7));
         }
         else
         {
-            Label(g,"Closed Cubby size",94);Center(g,"Icon",targets[10],Selected(10));Center(g,"2 × 2 tile",targets[11],Selected(11));Center(g,"3 × 3 tile",targets[12],Selected(12));
-            Label(g,"Preview grid inside the icon or tile",167);Center(g,"2 × 2",targets[13],Selected(13));Center(g,"3 × 3",targets[14],Selected(14));
-            Label(g,string.IsNullOrEmpty(folder.appearance.IconPng)?"Folder icon · live preview":"Folder icon · custom image",240);
-            Center(g,"Live",targets[20],Selected(20));Center(g,"Cubby",targets[21],Selected(21));Center(g,"Image…",targets[22],Selected(22));
+            Label(g,"Closed Cubby size",94);Center(g,"Icon",targets[10],Selected(10));Center(g,"2 x 2 tile",targets[11],Selected(11));Center(g,"3 x 3 tile",targets[12],Selected(12));
+            Label(g,"Preview grid inside the icon or tile",167);Center(g,"2 x 2",targets[13],Selected(13));Center(g,"3 x 3",targets[14],Selected(14));
+            Label(g,string.IsNullOrEmpty(folder.appearance.IconPng)?"Folder icon � live preview":"Folder icon � custom image",240);
+            Center(g,"Live",targets[20],Selected(20));Center(g,"Cubby",targets[21],Selected(21));Center(g,"Image.",targets[22],Selected(22));
             Center(g,"Category icons...",targets[23],false);
             Label(g,"Open Cubby window",358);
             FolderForm.DrawLabel(g,"Automatic size",font,new Rectangle(Px(14),Px(394),Px(235),Px(24)),Theme.Fg,false);
@@ -193,7 +193,7 @@ class SettingsCard : Form, IGlassHost, IFolderChild, IDecoHost
             int w=folder.appearance.Width>0?folder.appearance.Width:(int)(folder.ClientSize.Width/FolderForm.S),h=folder.appearance.Height>0?folder.appearance.Height:(int)(folder.ClientSize.Height/FolderForm.S);
             FolderForm.TextCentered(g,w.ToString(),font,new Rectangle(Px(166),Px(441),Px(108),Px(34)),Theme.Fg);
             FolderForm.TextCentered(g,h.ToString(),font,new Rectangle(Px(166),Px(485),Px(108),Px(34)),Theme.Fg);
-            foreach(int key in new[]{31,32,33,34})Center(g,key==31||key==33?"−":"+",targets[key],false);
+            foreach(int key in new[]{31,32,33,34})Center(g,key==31||key==33?"-":"+",targets[key],false);
             Label(g,DesktopTiles.IsDesktopFile(folder.FilePath)?"Drag the tile to move it on your desktop.":"Place this Cubby on your desktop to use a tile.",535);
         }
     }

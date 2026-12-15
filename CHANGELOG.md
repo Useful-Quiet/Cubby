@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4
+
+- Temporarily disable acrylic and see-through modes, retaining their source behind a release flag.
+- Migrate existing glass users to solid without changing other preferences; retain the previous glass choice.
+- Keep palettes, icons, shortcuts, recovery, updates and folder settings.
+- Build only on explicit release requests or manual dispatch; publish after compilation and isolated checks. Preserve existing releases and normal failure reporting.
+
 ## 0.5.3
 
 - Add Move to Desktop to the context menu for items inside a Cubby.
@@ -57,10 +64,10 @@
 
 - Integrate folder controls into the original glass settings, using General and This Cubby tabs.
 - Remove the separate native appearance dialog.
-- Add larger closed 2×2 and 3×3 desktop tiles, with dragging and saved positions.
+- Add larger closed 2x2 and 3x3 desktop tiles, with dragging and saved positions.
 - Keep the original desktop file accessible underneath each tile for helper-stop recovery.
 - Separate the closed desktop footprint from the per-folder preview grid.
-- Show the selected 2×2 or 3×3 preview grid regardless of the number of apps.
+- Show the selected 2x2 or 3x3 preview grid regardless of the number of apps.
 - Keep custom/live icon choices and open-window dimensions in the same settings surface.
 - Pass isolated desktop-child, rendering, persistence and shortcut tests.
 
@@ -88,3 +95,4 @@
 The repository history records the reviewed source, updater removal/custom icon,
 managed shortcut behavior, and the Cubby rename as separate import commits.
 These are source snapshots of this project's development, not upstream release tags.
+
