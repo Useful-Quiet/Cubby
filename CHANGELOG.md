@@ -2,6 +2,10 @@
 
 ## 0.5.5 — migration compatibility candidate (unpublished)
 
+- Separate candidate-only builds from explicit accepted-artifact publication. Verify repository/workflow/run/artifact identity, both asset digests, package/source manifests and exact source tag; publish unchanged bytes without recompilation.
+- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live validation pending; no extra credentials or release publication.
+- Add offline release verification and reservation regression checks alongside existing Windows checks.
+
 - Record owner approval of 0.5.4 on 2026-12-15.
 - Resolve stable repository identity and support only authorized dlee0864/Cubby and Useful-Quiet/Cubby update paths. Preserve SHA-256, size, executable-version and safe staging checks.
 - Extend existing updater fixtures for migration and invalid metadata; preserve shortcut/recovery behavior and data paths.

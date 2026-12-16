@@ -27,14 +27,13 @@ Windows 11 desktop app folders derived from Prysm Folder by Peteboii (MIT). Pres
 
 ## Development and release contract
 
-Read [.github/workflows/build.yml](.github/workflows/build.yml) before preparing a candidate. Group related changes; ordinary source/documentation commits do not trigger builds. Choose one explicit trigger per candidate:
-- Prefer manual dispatch with publish=false for acceptance candidates.
-- Changing .github/release-request.txt on main explicitly builds and can publish automatically after successful compilation/tests. Manual publish=true on main can also publish. Tags alone do not trigger this Cubby workflow.
-- Never combine request, dispatch and tag triggers. Documentation-only changes must not touch release requests, application versions or tags.
-- Existing releases/assets must remain intact. Keep genuine failure reporting; do not suppress failed steps. Normal notification settings were not changed by this audit.
-- Builds are unsigned. Automated checks use isolated fixtures; they do not replace installed Windows/Explorer acceptance.
+Candidate builds and publication are separate. Build Cubby runs only for an explicit .github/release-request.txt change on main or manual dispatch, with read-only build permissions. It runs the existing Windows compilation and shortcut/folder/updater tests plus offline release infrastructure tests, then uploads Cubby-release-package with exactly Cubby-X.Y.Z.zip and SHA256SUMS.txt. It never publishes.
 
-Stable publishing remains gated by build success, not a separate owner-acceptance approval; enforce acceptance before using a publishing trigger. Release publication now requires release-notes/<version>.md and fails if absent. Pull requests run the existing Windows build/check/package job without publishing; this is the single candidate trigger for this cycle. Do not dispatch or change release-request.txt for the same candidate.
+After successful packaging/upload, the separate reservation job uses contents:write only to reserve an absent lightweight version tag at the exact candidate SHA, requiring repository ID 1495425085 and unchanged main HEAD before and after reservation. Existing matching tags are accepted; conflicts, existing releases or lookup failures stop. No tag-triggered build, overwrite or automatic deletion. A reserved tag is a public source reference, not installed acceptance or a release. If a candidate is rejected after reservation, increment its version; never move the tag.
+
+Publication requires explicit owner acceptance and a separate .github/publish-request.json commit on main. Only the publisher gets contents:write/actions:read; it uses the existing GITHUB_TOKEN, no additional credentials. The request records repository ID, accepted source SHA, workflow/run/artifact IDs, outer archive digest, both asset digests, version, acceptance and release notes. It verifies the successful expected main-branch workflow and required checks, artifact association/expiration, exact tag, outer and inner digests, package root, full internal manifest and SOURCE-COMMIT.txt. It publishes those bytes with --verify-tag without rebuilding, then verifies both release assets, latest-stable state and tag. Lookup failures fail closed except explicit 404; partial/existing releases stop for inspection.
+
+Documentation-only changes do not change build/publish requests, versions or tags. Preserve existing releases, attribution, recovery and all data paths. Unsigned packages and fixture checks do not establish installed Windows acceptance. See .github/PROMOTION.md for request fields and recovery.
 
 ## Migration compatibility cycle — 2026-12-15
 
@@ -57,3 +56,7 @@ Validation: [candidate run 49486395356](https://github.com/dlee0864/Cubby/action
 Owner approval covers 0.5.4. Installed 0.5.5 is not verified: candidate tests use fixtures and do not establish installation, settings preservation or live Explorer recovery. PR #1 remains draft pending that acceptance. This evidence-only update does not trigger another build.
 
 Next: inspect candidate Windows compilation/tests/package results, then install 0.5.5 and verify updates, preferences, shortcuts and recovery using safe fixtures. Publish only after candidate acceptance. Migration is not ready until compatibility release is published, installed and accepted. Destination collision, organization Actions policy/access and transfer checkpoints remain coordinator gates; actual post-transfer newer-version installation is mandatory. No ownership transfer performed.
+
+## Artifact promotion infrastructure validation
+
+Adapted the validated Tempo 86f17d7 promotion to Cubby's two-asset package and internal checksum manifest. Application version remains 0.5.5; updater/security, installation, shortcut/recovery code and storage are unchanged by this infrastructure work. Prior candidate source/run remain historical evidence; the next candidate supersedes them for acceptance. Automatic reservation live outcome is pending the single main candidate build; do not infer success or owner acceptance. No stable release or ownership transfer authorized by this infrastructure cycle.

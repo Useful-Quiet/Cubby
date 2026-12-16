@@ -1,21 +1,13 @@
 name: Build Cubby
 on:
-  pull_request:
-    branches: [main]
-    paths: ['**.cs', '*.ps1', '.github/workflows/build.yml', 'release-notes/**', 'Icons/**', 'AppIcon.ico']
   push:
     branches: [main]
     paths: ['.github/release-request.txt']
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish after successful compilation and tests
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
-  group: cubby-release
+  group: cubby-candidate
   cancel-in-progress: false
 jobs:
   build:
@@ -25,6 +17,11 @@ jobs:
       version: ${{ steps.package.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Release infrastructure checks
+        shell: pwsh
+        run: python .github/test-release.py
       - name: Compile Cubby
         shell: powershell
         run: ./build.ps1
@@ -46,40 +43,32 @@ jobs:
           Set-Content (Join-Path $package 'SOURCE-COMMIT.txt') $env:GITHUB_SHA -Encoding utf8
           $manifest = Get-ChildItem $package -Recurse -File | Sort-Object FullName | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), [IO.Path]::GetRelativePath($package, $_.FullName).Replace('\','/') }
           $manifest | Set-Content (Join-Path $package 'SHA256SUMS.txt') -Encoding utf8
+          if (!(Test-Path "release-notes/$version.md")) { throw 'Missing version-specific release notes' }
           $zip = "dist/Cubby-$version.zip"
           Compress-Archive -LiteralPath $package -DestinationPath $zip
           '{0}  Cubby-{1}.zip' -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(), $version | Set-Content dist/SHA256SUMS.txt -Encoding utf8
-      - uses: actions/upload-artifact@v4
+      - name: Upload candidate
+        id: upload
+        uses: actions/upload-artifact@v4
         with:
           name: Cubby-release-package
           path: |
             dist/*.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
-  release:
+  reserve-tag:
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
-    runs-on: windows-2022
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
         with:
-          name: Cubby-release-package
-      - name: Publish without replacing existing releases
-        shell: pwsh
+          persist-credentials: false
+      - name: Reserve candidate version tag without publication
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $tag = "v$env:VERSION"
-          $releases = gh api "repos/$env:GH_REPO/releases?per_page=100"
-          if ($LASTEXITCODE -ne 0) { throw 'Could not check existing releases' }
-          if (@($releases | ConvertFrom-Json | Where-Object tag_name -eq $tag).Count -gt 0) { Write-Host 'Release already exists; preserving its assets.'; exit 0 }
-          $notesPath = "release-notes/$env:VERSION.md"
-          if (!(Test-Path -LiteralPath $notesPath)) { throw "Missing version-specific release notes: $notesPath" }
-          gh release create $tag "Cubby-$env:VERSION.zip" SHA256SUMS.txt --target $env:GITHUB_SHA --title "Cubby $env:VERSION" --notes-file $notesPath --latest
-          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
+        run: python3 .github/reserve-tag.py
