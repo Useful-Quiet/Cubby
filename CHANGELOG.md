@@ -10,7 +10,8 @@
 - Resolve stable repository identity and support only authorized dlee0864/Cubby and Useful-Quiet/Cubby update paths. Preserve SHA-256, size, executable-version and safe staging checks.
 - Extend existing updater fixtures for migration and invalid metadata; preserve shortcut/recovery behavior and data paths.
 - Replace hard-coded publication notes with required version-specific files; use candidate-only request/dispatch validation with the existing Windows job.
-- Earlier candidate run 49486395356 passed 186 existing checks. Current main candidate run 49724693903 passed Windows compilation, 19 infrastructure tests and all 186 existing checks (205 total), real package/manifest/source verification, upload and automatic tag reservation. Two initial infrastructure attempts failed at Windows ZIP-name normalization checks and stopped before compilation/reservation; corrected without suppressing failures. Exact artifact/digests and source tag are recorded in PROJECT.md.\n- Installed 0.5.5 acceptance remains pending; no 0.5.5 publication or ownership transfer. See PROJECT.md for reference audit and gates.
+- Earlier candidate run 49486395356 passed 186 existing checks. Current main candidate run 49724693903 passed Windows compilation, 19 infrastructure tests and all 186 existing checks (205 total), real package/manifest/source verification, upload and automatic tag reservation. Two initial infrastructure attempts failed at Windows ZIP-name normalization checks and stopped before compilation/reservation; corrected without suppressing failures. Exact artifact/digests and source tag are recorded in PROJECT.md.
+- Owner confirmed installed 0.5.5 working correctly and approved publication. Exact accepted-artifact promotion requested; completion pending. No ownership transfer.
 
 ## Unreleased — documentation only
 
