@@ -11,7 +11,9 @@ def archive(entries):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:
         for key, data in entries.items():
-            z.writestr(key, data)
+            info = zipfile.ZipInfo()
+            info.filename = key  # Preserve unsafe test names even on Windows.
+            z.writestr(info, data)
     return stream.getvalue()
 
 def fixture(source=SHA, bad_manifest=False):
