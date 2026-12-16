@@ -47,6 +47,9 @@ jobs:
           $zip = "dist/Cubby-$version.zip"
           Compress-Archive -LiteralPath $package -DestinationPath $zip
           '{0}  Cubby-{1}.zip' -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant(), $version | Set-Content dist/SHA256SUMS.txt -Encoding utf8
+      - name: Verify actual candidate package
+        shell: pwsh
+        run: python .github/verify-package.py '${{ steps.package.outputs.version }}'
       - name: Upload candidate
         id: upload
         uses: actions/upload-artifact@v4

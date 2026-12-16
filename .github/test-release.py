@@ -95,7 +95,7 @@ class Checks(unittest.TestCase):
     def test_candidate_metadata(self):
         req = {"source_sha":SHA,"run_id":1,"artifact_id":2,"workflow_id":3,"artifact_digest":"sha256:"+"0"*64}
         run = {"workflow_id":3,"path":".github/workflows/build.yml","head_sha":SHA,"head_branch":"main","conclusion":"success","status":"completed","name":"Build Cubby","event":"push"}
-        names = ("Release infrastructure checks","Compile Cubby","Run isolated checks","Package verified build","Upload candidate")
+        names = ("Release infrastructure checks","Compile Cubby","Run isolated checks","Package verified build","Verify actual candidate package","Upload candidate")
         jobs = {"jobs":[{"name":"build","conclusion":"success","steps":[{"name":n,"conclusion":"success"} for n in names]}]}
         art = {"name":"Cubby-release-package","expired":False,"workflow_run":{"id":1,"head_sha":SHA},"digest":req["artifact_digest"]}
         def call(run_data=run, jobs_data=jobs, artifact_data=art):

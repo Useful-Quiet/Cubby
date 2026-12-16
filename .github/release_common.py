@@ -34,6 +34,7 @@ def digest(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 def safe_names(archive):
+    require(all(i.orig_filename == i.filename for i in archive.infolist()), "Archive path was normalized or truncated")
     names = [i.filename for i in archive.infolist()]
     require(len(names) == len(set(n.casefold() for n in names)), "Duplicate archive names")
     for n in names:
@@ -84,7 +85,7 @@ def candidate(base, request):
     builds = [j for j in jobs if j["name"] == "build"]
     require(len(builds) == 1 and builds[0]["conclusion"] == "success", "Build did not succeed")
     steps = {s["name"]: s["conclusion"] for s in builds[0]["steps"]}
-    for step in ("Release infrastructure checks", "Compile Cubby", "Run isolated checks", "Package verified build", "Upload candidate"):
+    for step in ("Release infrastructure checks", "Compile Cubby", "Run isolated checks", "Package verified build", "Verify actual candidate package", "Upload candidate"):
         require(steps.get(step) == "success", "Required check failed: " + step)
     artifact = api(base + "/actions/artifacts/" + str(artifact_id))
     require(artifact["name"] == "Cubby-release-package" and not artifact["expired"] and artifact["workflow_run"]["id"] == run_id and artifact["workflow_run"]["head_sha"] == sha and artifact["digest"] == request["artifact_digest"], "Artifact association/digest mismatch")
