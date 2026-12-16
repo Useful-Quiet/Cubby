@@ -289,6 +289,33 @@ class FolderFeatureTests
         Check(updateRejected,"Updater rejects assets outside the specified repository");
         release.assets[0].browser_download_url="https://github.com/dlee0864/Cubby/releases/download/v"+releaseVersion+"/Cubby-"+releaseVersion+".zip";
         update=GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));
+        foreach(string repository in new[]{GitHubUpdater.Repository,GitHubUpdater.DestinationRepository})
+        {
+            Check(GitHubUpdater.ValidateIdentity("{\"id\":1495425085,\"full_name\":\""+repository+"\"}")==repository,"Stable repository identity accepts "+repository);
+            release.assets[0].browser_download_url="https://github.com/"+repository+"/releases/download/v"+releaseVersion+"/Cubby-"+releaseVersion+".zip";
+            Check(GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0))!=null,"Updater accepts authorized migration asset "+repository);
+        }
+        foreach(string identity in new[]{"{\"id\":1,\"full_name\":\"dlee0864/Cubby\"}","{\"id\":1495425085,\"full_name\":\"someone/Cubby\"}"})
+        {
+            bool rejected=false;try{GitHubUpdater.ValidateIdentity(identity);}catch(IOException){rejected=true;}Check(rejected,"Updater rejects unexpected repository identity");
+        }
+        string validUrl=release.assets[0].browser_download_url;
+        foreach(string invalidUrl in new[]{validUrl.Replace("https:","http:"),validUrl.Replace("github.com/","github.com.evil/"),validUrl.Replace("github.com/","github.com:444/"),validUrl.Replace("github.com/","user@github.com/"),validUrl.Replace("/Cubby/","/Cubby-other/"),validUrl+"?other=1",validUrl+"#fragment"})
+        {
+            release.assets[0].browser_download_url=invalidUrl;
+            bool rejected=false;try{GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));}catch(IOException){rejected=true;}Check(rejected,"Updater rejects unauthorized URL "+invalidUrl);
+        }
+        release.assets[0].browser_download_url=validUrl;
+        foreach(string invalidDigest in new[]{"sha256:bad",new string('z',71),"sha256:"+new string('z',64)})
+        {
+            release.assets[0].digest=invalidDigest;bool rejected=false;try{GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));}catch(IOException){rejected=true;}Check(rejected,"Updater rejects malformed digest");
+        }
+        release.assets[0].digest=digest(updateZip);
+        release.assets[0].size=0;bool invalidSize=false;try{GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));}catch(IOException){invalidSize=true;}Check(invalidSize,"Updater rejects empty package metadata");release.assets[0].size=updateZip.Length;
+        release.tag_name="invalid";bool invalidVersion=false;try{GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));}catch(IOException){invalidVersion=true;}Check(invalidVersion,"Updater rejects malformed release version");release.tag_name="v"+releaseVersion;
+        update=GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));
+        var mismatched=new GitHubUpdater.Update { Version=new Version(99,0,0),Asset=update.Asset };
+        bool wrongVersion=false;try{GitHubUpdater.Stage(updateZip,mismatched,Path.Combine(work,"wrong-version"));}catch(IOException){wrongVersion=true;}Check(wrongVersion&&!File.Exists(Path.Combine(work,"wrong-version","Cubby.exe")),"Updater rejects and removes mismatched executable");
         string staged=GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"staged-update"));
         Check(File.Exists(staged)&&!File.Exists(Path.Combine(work,"ignored.txt")),"Verified update extracts only the executable to a fixed safe filename");
         updateZip[0]^=1;updateRejected=false;try{GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"corrupt-update"));}catch(IOException){updateRejected=true;}

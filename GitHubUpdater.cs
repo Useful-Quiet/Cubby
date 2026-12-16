@@ -12,7 +12,22 @@ using System.Windows.Forms;
 static class GitHubUpdater
 {
     public const string Repository="dlee0864/Cubby";
+    internal const long RepositoryId=1495425085;
+    internal const string DestinationRepository="Useful-Quiet/Cubby";
+    static readonly string IdentityApi="https://api.github.com/repositories/"+RepositoryId;
+    internal sealed class Identity { public long id;public string full_name; }
+    internal static string ValidateIdentity(string json)
+    {
+        var identity=new JavaScriptSerializer().Deserialize<Identity>(json);
+        if(identity==null||identity.id!=RepositoryId||(identity.full_name!=Repository&&identity.full_name!=DestinationRepository))throw new IOException("Unexpected Cubby repository identity.");
+        return identity.full_name;
+    }
     const string Api="https://api.github.com/repos/"+Repository+"/releases/latest";
+    internal static bool AuthorizedDownload(Uri url)
+    {
+        if(url==null||url.Scheme!="https"||url.Host!="github.com"||!url.IsDefaultPort||url.UserInfo!=""||url.Query!=""||url.Fragment!="")return false;
+        return url.AbsolutePath.StartsWith("/"+Repository+"/releases/download/",StringComparison.Ordinal)||url.AbsolutePath.StartsWith("/"+DestinationRepository+"/releases/download/",StringComparison.Ordinal);
+    }
     internal sealed class Asset { public string name,browser_download_url,digest;public long size; }
     internal sealed class Release { public string tag_name,html_url;public bool draft,prerelease;public Asset[] assets; }
     internal sealed class Update { public Version Version;public Asset Asset; }
@@ -29,7 +44,7 @@ static class GitHubUpdater
         foreach(var asset in release.assets??new Asset[0])if(asset.name==name){if(selected!=null)throw new IOException("Duplicate update assets.");selected=asset;}
         if(selected==null)throw new IOException("This release has no matching Cubby ZIP asset.");
         Uri url;
-        if(!Uri.TryCreate(selected.browser_download_url,UriKind.Absolute,out url)||url.Scheme!="https"||url.Host!="github.com"||!url.AbsolutePath.StartsWith("/"+Repository+"/releases/download/",StringComparison.Ordinal))throw new IOException("The update download is outside your Cubby repository.");
+        if(!Uri.TryCreate(selected.browser_download_url,UriKind.Absolute,out url)||!AuthorizedDownload(url))throw new IOException("The update download is outside your Cubby repository.");
         if(selected.size<=0||selected.size>100*1024*1024)throw new IOException("The update package size is invalid.");
         if(selected.digest==null||!selected.digest.StartsWith("sha256:")||selected.digest.Length!=71)throw new IOException("The release asset must have a GitHub SHA-256 digest.");
         foreach(char c in selected.digest.Substring(7))if(!Uri.IsHexDigit(c))throw new IOException("Invalid release digest.");
@@ -80,11 +95,15 @@ static class GitHubUpdater
             {
                 client.Headers[HttpRequestHeader.UserAgent]="Cubby/"+typeof(GitHubUpdater).Assembly.GetName().Version;
                 client.Headers[HttpRequestHeader.Accept]="application/vnd.github+json";
-                string json=await WithTimeout(client.DownloadStringTaskAsync(Api),client);
+                string identityJson=await WithTimeout(client.DownloadStringTaskAsync(IdentityApi),client);
+                string repository=ValidateIdentity(identityJson);
+                // Stable numeric identity resolves to the current authorized owner before and after transfer.
+                string endpoint=repository==Repository?Api:"https://api.github.com/repos/"+DestinationRepository+"/releases/latest";
+                string json=await WithTimeout(client.DownloadStringTaskAsync(endpoint),client);
                 if(!Alive(owner))return;
                 var update=Parse(json,typeof(GitHubUpdater).Assembly.GetName().Version);
                 if(update==null){MessageBox.Show(owner,"You have the latest published Cubby version.","Cubby");return;}
-                if(MessageBox.Show(owner,"Install Cubby "+update.Version+" from "+Repository+"?\n\nYour Cubbies and shortcut backups will be preserved. Open Cubby windows will close during the update.","Cubby update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+                if(MessageBox.Show(owner,"Install Cubby "+update.Version+" from "+repository+"?\n\nYour Cubbies and shortcut backups will be preserved. Open Cubby windows will close during the update.","Cubby update",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
                 byte[] bytes=await WithTimeout(client.DownloadDataTaskAsync(update.Asset.browser_download_url),client);
                 if(!Alive(owner))return;
                 string directory=Path.Combine(Path.GetTempPath(),"CubbyUpdates",Guid.NewGuid().ToString("N"));

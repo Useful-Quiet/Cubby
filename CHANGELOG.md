@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.5 — migration compatibility candidate (unpublished)
+
+- Separate candidate-only builds from explicit accepted-artifact publication. Verify repository/workflow/run/artifact identity, both asset digests, package/source manifests and exact source tag; publish unchanged bytes without recompilation.
+- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live validation pending; no extra credentials or release publication.
+- Add offline release verification and reservation regression checks alongside existing Windows checks.
+
+- Record owner approval of 0.5.4 on 2026-12-15.
+- Resolve stable repository identity and support only authorized dlee0864/Cubby and Useful-Quiet/Cubby update paths. Preserve SHA-256, size, executable-version and safe staging checks.
+- Extend existing updater fixtures for migration and invalid metadata; preserve shortcut/recovery behavior and data paths.
+- Replace hard-coded publication notes with required version-specific files; add nonpublishing PR validation using the existing Windows job.
+- Windows candidate run 49486395356 passed compilation, 36 shortcut/recovery and 150 folder/updater checks (186 total), packaging and upload. Initial compiler failure was corrected; no failures suppressed.\n- Installed 0.5.5 acceptance remains pending; no 0.5.5 publication or ownership transfer. See PROJECT.md for reference audit and gates.
+
 ## Unreleased — documentation only
 
 - Adopt the Useful Quiet Development Framework as the permanent development process; maintain GitHub project context each cycle and retrieve standards/source selectively.

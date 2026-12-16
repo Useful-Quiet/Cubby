@@ -65,7 +65,7 @@ Run `test.ps1` for isolated shortcut-storage and folder-appearance tests. They d
 
 ## Versions and provenance
 
-The current version is **0.5.4**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
+The candidate source version is **0.5.5**; the latest published release is **0.5.4**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
 
 The 0.5.3 source includes the changes since the 0.3.0 baseline, documented in CHANGELOG.md.
 
@@ -87,7 +87,7 @@ Recovery records are stored in `%LOCALAPPDATA%\Cubby\Recovery`, outside the inst
 
 ## Updates from GitHub
 
-Run a newer `Cubby.exe` to upgrade an existing install; uninstalling first is unnecessary. After installing 0.5.0, choose **Settings > General > Check for updates**. It checks the latest stable published release in `dlee0864/Cubby`, accepts only a newer version, asks before installing, verifies GitHub's asset SHA-256 digest, checks the executable version, and runs the bundled installer over the existing installation. Cubbies, settings, recovery records and managed backups are outside the replacement operation. Open Cubby windows close during an update. The previous installed executable is retained as `Cubby.exe.previous`.
+Run a newer `Cubby.exe` to upgrade an existing install; uninstalling first is unnecessary. After installing 0.5.0, choose **Settings > General > Check for updates**. It resolves stable repository ID `1495425085`, permits only `dlee0864/Cubby` and `Useful-Quiet/Cubby`, then checks the latest stable published release under the current authorized owner, accepts only a newer version, asks before installing, verifies GitHub's asset SHA-256 digest, checks the executable version, and runs the bundled installer over the existing installation. Cubbies, settings, recovery records and managed backups are outside the replacement operation. Open Cubby windows close during an update. The previous installed executable is retained as `Cubby.exe.previous`.
 
 Publish each future version as a stable GitHub release tagged `vX.Y.Z` with an uploaded `Cubby-X.Y.Z.zip` asset containing the matching `Cubby.exe`. GitHub supplies the asset digest used for verification. Source-only tags and draft/prerelease releases do not supply updates. This local package does not itself publish a GitHub release. Private repository authentication is not supported by the in-app updater.
 
@@ -110,3 +110,5 @@ Acrylic and see-through modes are temporarily unavailable. Saved glass users mig
 
 Group related source changes before requesting a build. Ordinary source commits do not trigger Actions. When a version is ready, update .github/release-request.txt once, or manually run Build Cubby (publish is optional and defaults off). Do not also push a build-triggering tag. Publishing requires successful compilation and isolated checks; existing releases are never replaced. Normal failed-run notifications remain enabled; no failures are suppressed.
 
+
+Install 0.5.5 before the repository transfer. Older clients that skip the compatibility release may need a manual verified upgrade. Transfer readiness requires installed candidate acceptance and an actual newer update after transfer; a same-version check does not validate installation.
