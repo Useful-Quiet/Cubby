@@ -108,7 +108,7 @@ Validation for 0.5.3: 36 shortcut/recovery checks and 125 folder/integration che
 
 Acrylic and see-through modes are temporarily unavailable. Saved glass users migrate to solid while other settings and palettes remain intact. The glass renderer and previous preference are retained for future work.
 
-Group related source changes before requesting a build. Ordinary source commits do not trigger Actions. When a version is ready, update .github/release-request.txt once, or manually run Build Cubby (publish is optional and defaults off). Do not also push a build-triggering tag. Publishing requires successful compilation and isolated checks; existing releases are never replaced. Normal failed-run notifications remain enabled; no failures are suppressed.
+Group related changes before requesting one candidate build through .github/release-request.txt or manual Build Cubby dispatch. Candidate builds never publish. Successful checks, package verification and upload are followed by guarded lightweight version-tag reservation at unchanged main HEAD. A reserved source tag is not a stable release or installed acceptance. After installed acceptance, a separate publication request promotes exactly that artifact without rebuilding; see [.github/PROMOTION.md](.github/PROMOTION.md). Existing releases are never replaced and failures remain visible.
 
 
 Install 0.5.5 before the repository transfer. Older clients that skip the compatibility release may need a manual verified upgrade. Transfer readiness requires installed candidate acceptance and an actual newer update after transfer; a same-version check does not validate installation.

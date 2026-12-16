@@ -6,9 +6,9 @@ GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGEN
 
 | Item | Evidence / status |
 | --- | --- |
-| Application source | 0.5.5 candidate; assembly/file version 0.5.5.0 in Cubby.cs. Latest published baseline remains 0.5.4. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
+| Application source | 0.5.5 candidate at `b787566d42e5b7eeb24269bf91c730c7616ca41d`; reserved lightweight tag v0.5.5. Latest published baseline remains 0.5.4. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
 | Published release | [v0.5.4](https://github.com/dlee0864/Cubby/releases/tag/v0.5.4), published 2026-12-15 UTC; ZIP and SHA256SUMS.txt verified present. |
-| Compilation and automated checks | [Actions run 49441139204](https://github.com/dlee0864/Cubby/actions/runs/49441139204) succeeded at the application baseline. Logs confirm compilation, 36 shortcut/recovery checks and 131 folder checks (167 total); packaging and release jobs succeeded. No new build/tests were run for this documentation audit. |
+| Compilation and automated checks | [Candidate run 49724693903](https://github.com/dlee0864/Cubby/actions/runs/49724693903) passed compilation, 19 release infrastructure tests, 36 shortcut/recovery and 150 folder/updater checks (205 total), real package verification, upload and tag reservation. |
 | Installed version | Not verified. A published release does not establish an installed version. |
 | Owner acceptance | David explicitly approved 0.5.4 on 2026-12-15. Individual observations were not supplied. 0.5.5 installed acceptance remains pending. |
 
@@ -53,10 +53,30 @@ Reference audit at baseline `975ec4f54984bdfdf2e396fe6f62bb3ca1d4965e` (all trac
 
 Validation: [candidate run 49486395356](https://github.com/dlee0864/Cubby/actions/runs/49486395356) succeeded for source `763f1e4634a93c51f49f50d4975c371ca37073d9`: Windows compilation, 36 shortcut/recovery checks and 150 folder/updater checks (186 total), packaging and artifact upload passed; release job skipped. [Candidate artifact](https://github.com/dlee0864/Cubby/actions/runs/49486395356/artifacts/16853648489) is Cubby-release-package (artifact ZIP SHA-256 `40afe8273d35e02b9e45735b0daa03a627695d8652630cb9e2167e268dc10965`). Initial run 49486232809 failed compilation because numeric-to-string concatenation cannot initialize a C# const; fixed with static readonly before the successful run. Tests were skipped on that failed run. Source diff checks passed. No local Windows execution was possible in Linux. Independently downloaded and hashed the existing 0.5.4 ZIP: size 9,663,953, SHA-256 matches the recorded digest; no asset replaced. Latest published baseline remains unchanged.
 
-Owner approval covers 0.5.4. Installed 0.5.5 is not verified: candidate tests use fixtures and do not establish installation, settings preservation or live Explorer recovery. PR #1 remains draft pending that acceptance. This evidence-only update does not trigger another build.
+Owner approval covers 0.5.4. Installed 0.5.5 is not verified: candidate tests use fixtures and do not establish installation, settings preservation or live Explorer recovery. PR #1 subsequently merged for this infrastructure cycle; the candidate below supersedes its earlier artifact. This evidence-only update does not trigger another build.
 
-Next: inspect candidate Windows compilation/tests/package results, then install 0.5.5 and verify updates, preferences, shortcuts and recovery using safe fixtures. Publish only after candidate acceptance. Migration is not ready until compatibility release is published, installed and accepted. Destination collision, organization Actions policy/access and transfer checkpoints remain coordinator gates; actual post-transfer newer-version installation is mandatory. No ownership transfer performed.
+Next: install the exact current 0.5.5 candidate below and verify updates, preferences, shortcuts and recovery using safe fixtures. Publish only after candidate acceptance. Migration is not ready until compatibility release is published, installed and accepted. Destination collision, organization Actions policy/access and transfer checkpoints remain coordinator gates; actual post-transfer newer-version installation is mandatory. No ownership transfer performed.
 
-## Artifact promotion infrastructure validation
+## Artifact promotion infrastructure validation — 2026-12-15
 
-Adapted the validated Tempo 86f17d7 promotion to Cubby's two-asset package and internal checksum manifest. Application version remains 0.5.5; updater/security, installation, shortcut/recovery code and storage are unchanged by this infrastructure work. Prior candidate source/run remain historical evidence; the next candidate supersedes them for acceptance. Automatic reservation live outcome is pending the single main candidate build; do not infer success or owner acceptance. No stable release or ownership transfer authorized by this infrastructure cycle.
+Adapted Tempo's validated promotion implementation to Cubby's two-asset package and complete internal checksum manifest. [PR #1](https://github.com/dlee0864/Cubby/pull/1) merged. No application version bump beyond the already authorized 0.5.5 candidate; updater/security, installation, shortcut/recovery code and storage are unchanged by the infrastructure work.
+
+| Evidence | Result |
+| --- | --- |
+| Exact candidate source / source tag | `b787566d42e5b7eeb24269bf91c730c7616ca41d`; lightweight `v0.5.5` independently verified pointing directly to that commit |
+| Expected workflow / successful run | Build Cubby, workflow ID 454467826; [run 49724693903](https://github.com/dlee0864/Cubby/actions/runs/49724693903), main push |
+| Windows validation | Compilation; 19 offline infrastructure tests; 36 shortcut/recovery checks; 150 folder/updater checks: 205 total passed |
+| Actual package validation | Complete internal manifest, outer checksum file, safe archive names/root and SOURCE-COMMIT.txt verified before upload |
+| Artifact | [Cubby-release-package, ID 16965094329](https://github.com/dlee0864/Cubby/actions/runs/49724693903/artifacts/16965094329), 9,672,767 bytes; expires 2027-03-16 UTC |
+| Outer artifact SHA-256 | `63880f6e19558c97a5363820bc6e62adb04d8e310b993debf420902caf086768` |
+| Cubby-0.5.5.zip SHA-256 | `c1a0c343552cf74f1c6ca4e4ebf0da36c9a6cc1ac4046c8bb7c8b1804e3f96ee` |
+| SHA256SUMS.txt SHA-256 | `a862bb5076f688123d3c9b20e33b0211bdc97cdebac6ea38f6007a33343e0a13` |
+| Automatic tag reservation | Succeeded in job 153176646414 after build/package/upload. Repository identity and unchanged main HEAD checked; tag verified independently via GitHub API before this documentation update |
+| Publication | Not invoked; no publish-request.json exists. v0.5.5 release lookup returned explicit 404 after reservation. Latest stable remains v0.5.4 with original asset sizes/digests unchanged |
+| Installed acceptance | 0.5.4 approval retained. Exact current 0.5.5 artifact not yet installed/accepted; publisher live execution deferred until that approval |
+
+Initial runs 49724389725 and 49724515461 stopped at an unsafe-path regression fixture on Windows: Python normalized names while writing and reading ZIP metadata. Strengthened verification to reject original names that were normalized or truncated, preserved raw fixture paths, and added verification of the actual package before upload. Compilation, packaging and reservation were skipped on both failed runs; no tags/releases created by those runs. The corrected run succeeded without suppressing failures. Before reservation there was no v0.5.5 tag; no existing tag or release was moved/replaced.
+
+Automatic tag reservation is now live-validated for this approved real Cubby candidate. Offline tests cover missing/matching/conflicting tags, released versions, moved HEAD, unauthorized identity, failed/skipped/mismatched workflow metadata, expired/mismatched artifact metadata, non-404 lookup failures, unsafe/duplicate paths, wrong digests/manifests/source and missing acceptance. Publication code is adapted and regression-checked; Cubby's live publication and installed acceptance are still pending. Preserve the exact reserved source and candidate artifact: if rejected, use a new version rather than moving the tag.
+
+No repository settings/permissions changed, no additional credentials, no ownership transfer, no app installation or private data changes. Only the reservation job gets contents:write; only publication gets contents:write/actions:read; build/default permissions stay read-only. Final evidence/README edits do not touch any request or trigger another build.

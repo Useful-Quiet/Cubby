@@ -3,14 +3,14 @@
 ## 0.5.5 — migration compatibility candidate (unpublished)
 
 - Separate candidate-only builds from explicit accepted-artifact publication. Verify repository/workflow/run/artifact identity, both asset digests, package/source manifests and exact source tag; publish unchanged bytes without recompilation.
-- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live validation pending; no extra credentials or release publication.
+- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live reservation succeeded at exact candidate source b787566d42e5b7eeb24269bf91c730c7616ca41d; no extra credentials or release publication.
 - Add offline release verification and reservation regression checks alongside existing Windows checks.
 
 - Record owner approval of 0.5.4 on 2026-12-15.
 - Resolve stable repository identity and support only authorized dlee0864/Cubby and Useful-Quiet/Cubby update paths. Preserve SHA-256, size, executable-version and safe staging checks.
 - Extend existing updater fixtures for migration and invalid metadata; preserve shortcut/recovery behavior and data paths.
-- Replace hard-coded publication notes with required version-specific files; add nonpublishing PR validation using the existing Windows job.
-- Windows candidate run 49486395356 passed compilation, 36 shortcut/recovery and 150 folder/updater checks (186 total), packaging and upload. Initial compiler failure was corrected; no failures suppressed.\n- Installed 0.5.5 acceptance remains pending; no 0.5.5 publication or ownership transfer. See PROJECT.md for reference audit and gates.
+- Replace hard-coded publication notes with required version-specific files; use candidate-only request/dispatch validation with the existing Windows job.
+- Earlier candidate run 49486395356 passed 186 existing checks. Current main candidate run 49724693903 passed Windows compilation, 19 infrastructure tests and all 186 existing checks (205 total), real package/manifest/source verification, upload and automatic tag reservation. Two initial infrastructure attempts failed at Windows ZIP-name normalization checks and stopped before compilation/reservation; corrected without suppressing failures. Exact artifact/digests and source tag are recorded in PROJECT.md.\n- Installed 0.5.5 acceptance remains pending; no 0.5.5 publication or ownership transfer. See PROJECT.md for reference audit and gates.
 
 ## Unreleased — documentation only
 
