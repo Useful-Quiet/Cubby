@@ -6,14 +6,14 @@ GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGEN
 
 | Item | Evidence / status |
 | --- | --- |
-| Application source | 0.5.5 candidate at `b787566d42e5b7eeb24269bf91c730c7616ca41d`; reserved lightweight tag v0.5.5. Latest published baseline remains 0.5.4. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
-| Published release | [v0.5.4](https://github.com/dlee0864/Cubby/releases/tag/v0.5.4), published 2026-12-15 UTC; ZIP and SHA256SUMS.txt verified present. |
+| Application source | 0.5.5 candidate at `b787566d42e5b7eeb24269bf91c730c7616ca41d`; reserved lightweight tag v0.5.5. Latest published release is 0.5.5. Application baseline: [5a7f3c1](https://github.com/dlee0864/Cubby/commit/5a7f3c10eccbde00c23bcb5c15f20ae3956f336c). Subsequent framework integration is documentation only. |
+| Published release | [v0.5.5](https://github.com/dlee0864/Cubby/releases/tag/v0.5.5), latest stable; exact accepted ZIP and SHA256SUMS.txt verified after publication. |
 | Compilation and automated checks | [Candidate run 49724693903](https://github.com/dlee0864/Cubby/actions/runs/49724693903) passed compilation, 19 release infrastructure tests, 36 shortcut/recovery and 150 folder/updater checks (205 total), real package verification, upload and tag reservation. |
 | Installed version | David reports 0.5.5 installed. Installation is owner-reported; installed binary hash and individual acceptance observations have not been independently verified. |
 | Owner acceptance | David explicitly approved 0.5.4 on 2026-12-15. Individual observations were not supplied. David reports installed 0.5.5 settings, folders, shortcut moves and recovery working correctly, and explicitly approves publication. |
 
-Release ZIP SHA-256: `b7535d2acc9ad58ccf8c431bfbdb42e08c1dfd1f0d69a9daa8d7ea794f626cd9`.
-Published history includes 0.1.0, 0.2.0, 0.3.0, 0.5.3 and 0.5.4. Intermediate changelog versions describe development stages, not necessarily separate published releases. The 0.5.3 ZIP digest remains unchanged from its original publication.
+Current 0.5.5 release ZIP SHA-256: `c1a0c343552cf74f1c6ca4e4ebf0da36c9a6cc1ac4046c8bb7c8b1804e3f96ee`. The 0.5.4 ZIP remains unchanged: `b7535d2acc9ad58ccf8c431bfbdb42e08c1dfd1f0d69a9daa8d7ea794f626cd9`.
+Published history includes 0.1.0, 0.2.0, 0.3.0, 0.5.3, 0.5.4 and 0.5.5. Intermediate changelog versions describe development stages, not necessarily separate published releases. The 0.5.3 ZIP digest remains unchanged from its original publication.
 
 ## Product and preserved decisions
 
@@ -72,15 +72,27 @@ Adapted Tempo's validated promotion implementation to Cubby's two-asset package 
 | Cubby-0.5.5.zip SHA-256 | `c1a0c343552cf74f1c6ca4e4ebf0da36c9a6cc1ac4046c8bb7c8b1804e3f96ee` |
 | SHA256SUMS.txt SHA-256 | `a862bb5076f688123d3c9b20e33b0211bdc97cdebac6ea38f6007a33343e0a13` |
 | Automatic tag reservation | Succeeded in job 153176646414 after build/package/upload. Repository identity and unchanged main HEAD checked; tag verified independently via GitHub API before this documentation update |
-| Publication | Not invoked; no publish-request.json exists. v0.5.5 release lookup returned explicit 404 after reservation. Latest stable remains v0.5.4 with original asset sizes/digests unchanged |
-| Installed acceptance | 0.5.4 approval retained. David reports 0.5.5 installed; installed behavior confirmed working and publication explicitly approved. Exact-artifact publication requested |
+| Publication | [Run 49726746495](https://github.com/dlee0864/Cubby/actions/runs/49726746495) succeeded; latest stable v0.5.5 contains the exact two accepted assets. No recompilation, tag movement or existing-release replacement. |
+| Installed acceptance | 0.5.4 approval retained. David reports 0.5.5 installed; installed behavior confirmed working and publication explicitly approved; exact artifact published successfully |
 
 Initial runs 49724389725 and 49724515461 stopped at an unsafe-path regression fixture on Windows: Python normalized names while writing and reading ZIP metadata. Strengthened verification to reject original names that were normalized or truncated, preserved raw fixture paths, and added verification of the actual package before upload. Compilation, packaging and reservation were skipped on both failed runs; no tags/releases created by those runs. The corrected run succeeded without suppressing failures. Before reservation there was no v0.5.5 tag; no existing tag or release was moved/replaced.
 
-Automatic tag reservation is now live-validated for this approved real Cubby candidate. Offline tests cover missing/matching/conflicting tags, released versions, moved HEAD, unauthorized identity, failed/skipped/mismatched workflow metadata, expired/mismatched artifact metadata, non-404 lookup failures, unsafe/duplicate paths, wrong digests/manifests/source and missing acceptance. Publication code is adapted and regression-checked; Installed acceptance is complete; live publication is now requested. Preserve the exact reserved source and candidate artifact: if rejected, use a new version rather than moving the tag.
+Automatic tag reservation is now live-validated for this approved real Cubby candidate. Offline tests cover missing/matching/conflicting tags, released versions, moved HEAD, unauthorized identity, failed/skipped/mismatched workflow metadata, expired/mismatched artifact metadata, non-404 lookup failures, unsafe/duplicate paths, wrong digests/manifests/source and missing acceptance. Publication code is adapted and regression-checked; Installed acceptance and live exact-artifact publication are complete. Preserve the exact reserved source and candidate artifact: if rejected, use a new version rather than moving the tag.
 
 No repository settings/permissions changed, no additional credentials, no ownership transfer or agent-performed app installation/private data changes. Only the reservation job gets contents:write; only publication gets contents:write/actions:read; build/default permissions stay read-only. Final evidence/README edits do not touch any request or trigger another build.
 
 ## 0.5.5 publication request
 
-David confirmed the installed candidate is working correctly and explicitly approved 0.5.5 publication. The request identifies source b787566d42e5b7eeb24269bf91c730c7616ca41d, successful candidate run 49724693903, artifact 16965094329 and the previously verified outer/both inner digests. Prepublication checks reconfirmed the exact lightweight tag, successful required candidate checks, unexpired associated artifact and absence of an existing 0.5.5 release. Publication is requested through the separate publisher without rebuilding; completion evidence is pending. No repository transfer.
+David confirmed the installed candidate is working correctly and explicitly approved 0.5.5 publication. The request identifies source b787566d42e5b7eeb24269bf91c730c7616ca41d, successful candidate run 49724693903, artifact 16965094329 and the previously verified outer/both inner digests. Prepublication checks reconfirmed the exact lightweight tag, successful required candidate checks, unexpired associated artifact and absence of an existing 0.5.5 release. Publication completed through the separate publisher without rebuilding; evidence follows. No repository transfer.
+
+## 0.5.5 verified publication
+
+[Publication run 49726746495](https://github.com/dlee0864/Cubby/actions/runs/49726746495), workflow Publish accepted Cubby artifact, completed successfully from request commit `f42c1652b75100a745d8dbd1eab05030585ab27c`. Job 153183005973 verified the successful candidate, artifact association/expiration, outer digest, both asset digests, internal checksum manifest/source marker, exact source tag and published release. Its steps contain no compilation or packaging.
+
+Independent GitHub API verification confirmed release ID 484309840 is latest stable v0.5.5 (not draft/prerelease), containing exactly:
+- Cubby-0.5.5.zip: 9,672,025 bytes, SHA-256 `c1a0c343552cf74f1c6ca4e4ebf0da36c9a6cc1ac4046c8bb7c8b1804e3f96ee`.
+- SHA256SUMS.txt: 83 bytes, SHA-256 `a862bb5076f688123d3c9b20e33b0211bdc97cdebac6ea38f6007a33343e0a13`.
+
+Both digests match the explicitly accepted artifact's assets. Lightweight v0.5.5 still points directly to accepted source `b787566d42e5b7eeb24269bf91c730c7616ca41d`. Existing v0.5.4 release assets retain their original sizes/digests. Owner-reported settings, folders, shortcut moves and recovery work correctly. No repository ownership, permissions, credentials or application data changed.
+
+Cubby's compatibility-release gate is complete. Full transfer readiness still requires the coordinator's destination/access/organization-policy and checkpoint review. No transfer performed. After transfer, validate an actual newer-version update with data preservation; a same-version check is insufficient.

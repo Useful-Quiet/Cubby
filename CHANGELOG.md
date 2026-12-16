@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.5.5 — migration compatibility candidate (unpublished)
+## 0.5.5 — migration compatibility release
 
 - Separate candidate-only builds from explicit accepted-artifact publication. Verify repository/workflow/run/artifact identity, both asset digests, package/source manifests and exact source tag; publish unchanged bytes without recompilation.
-- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live reservation succeeded at exact candidate source b787566d42e5b7eeb24269bf91c730c7616ca41d; no extra credentials or release publication.
+- Add least-privilege automatic source-tag reservation after successful candidate checks/package upload, requiring unchanged main HEAD and no conflicting tag/release. Live reservation succeeded at exact candidate source b787566d42e5b7eeb24269bf91c730c7616ca41d; no extra credentials.
 - Add offline release verification and reservation regression checks alongside existing Windows checks.
 
 - Record owner approval of 0.5.4 on 2026-12-15.
@@ -11,9 +11,9 @@
 - Extend existing updater fixtures for migration and invalid metadata; preserve shortcut/recovery behavior and data paths.
 - Replace hard-coded publication notes with required version-specific files; use candidate-only request/dispatch validation with the existing Windows job.
 - Earlier candidate run 49486395356 passed 186 existing checks. Current main candidate run 49724693903 passed Windows compilation, 19 infrastructure tests and all 186 existing checks (205 total), real package/manifest/source verification, upload and automatic tag reservation. Two initial infrastructure attempts failed at Windows ZIP-name normalization checks and stopped before compilation/reservation; corrected without suppressing failures. Exact artifact/digests and source tag are recorded in PROJECT.md.
-- Owner confirmed installed 0.5.5 working correctly and approved publication. Exact accepted-artifact promotion requested; completion pending. No ownership transfer.
+- Owner confirmed installed 0.5.5 working correctly and approved publication. Exact accepted-artifact promotion succeeded in run 49726746495, without recompilation. Both published asset sizes/digests and unchanged source tag verified; latest stable is 0.5.5. No ownership transfer.
 
-## Unreleased — documentation only
+## Framework integration — historical documentation audit
 
 - Adopt the Useful Quiet Development Framework as the permanent development process; maintain GitHub project context each cycle and retrieve standards/source selectively.
 - Reconcile 0.5.4 source, published assets and successful Actions evidence: compilation plus 36 shortcut/recovery and 131 folder checks. Owner confirmed installed-app testing is still pending on 2026-12-15.
