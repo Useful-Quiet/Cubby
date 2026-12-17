@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "app": "Cubby",
+  "recorded_date": "2026-12-16",
+  "stage": "ready_for_planning",
+  "active_version": null,
+  "installed_version": "0.5.7",
+  "installed_evidence": "Owner confirmed actual upgrade and latest check",
+  "objective": "Choose next product improvement",
+  "next_action": "Review roadmap/backlog and approve next feature scope",
+  "owner_action": "Approve next scope when ready",
+  "candidate_run_id": null,
+  "proposed": false
+}
