@@ -1,6 +1,6 @@
 # Cubby — current project context
 
-Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication succeeded; 0.5.7 candidate passed all 216 checks, package verification and source-tag reservation; owner reports 0.5.7 looks good and explicitly authorizes proceeding; exact-artifact publication requested. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
+Current checkpoint: step 16 remains open only for the real updater-path and preservation/latest checks. Owner accepted installed 0.5.6 (403 resolved) and 0.5.7; both exact artifacts are published. Latest stable is 0.5.7. Next: use corrected 0.5.6 Check for updates to download/install 0.5.7, then confirm displayed version, settings/Cubbies/shortcuts/recovery retained and subsequent latest result. Unrelated features remain deferred.
 
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
@@ -162,3 +162,12 @@ Next: owner manually installs this 0.5.7 candidate without uninstalling, verifie
 ## 0.5.7 owner acceptance / publication request
 
 Owner reports installed candidate 0.5.7 looks good and instructs proceeding in response to the installed-acceptance/publication handoff. This is installed acceptance and publication approval; separate preservation and real updater-path observations remain pending. Request promotes exact source 1fe014985f9b627320ad0a184bc6cb5751326510 from run 49942692480 and unexpired artifact 17064894189 with recorded outer/both asset digests. Exact direct lightweight tag and absence of existing release rechecked. No rebuild. After publication, owner returns to verified 0.5.6 without uninstalling and uses Check for updates to install 0.5.7; obtain explicit displayed-version, settings/Cubbies/shortcuts/recovery and subsequent latest-check results before closing step 16.
+
+## 0.5.7 exact-artifact publication — 2026-12-16 Central
+
+[Publication run 49943537013](https://github.com/Useful-Quiet/Cubby/actions/runs/49943537013) succeeded from request commit 5f26ef64d8060b2cf449508e9f58cc0d547cbe6b. Job 153937387835 verified the accepted candidate and published unchanged assets; no compilation or packaging steps. Independent GitHub API verification confirmed latest stable release v0.5.7, ID 485660286, not draft/prerelease, exactly two assets:
+
+- Cubby-0.5.7.zip: 9,678,224 bytes; SHA-256 f2891ff5b77e32d1ea3075b1bddc494b1ec9ff92f6aaa1b3a8fa95b8f59f63b8.
+- SHA256SUMS.txt: 83 bytes; SHA-256 52312c17c92f9b318fe7da353435dd28e5af1f98c74a4b94a0fe38d60f4b4719.
+
+Both match accepted artifact 17064894189. Lightweight v0.5.7 still directly references source 1fe014985f9b627320ad0a184bc6cb5751326510. Existing v0.5.6 assets retain their verified sizes/digests and remain available as the corrected older test baseline. No credentials/permissions/data changes or ownership operations. Final real update remains pending: install verified 0.5.6 without uninstalling, invoke Check for updates to install published 0.5.7, then explicitly verify running version, preserved settings/Cubbies/managed shortcuts/recovery records and subsequent latest check. Do not close step 16 on the manual installation or same-version result. No further release/build is needed if this test passes.

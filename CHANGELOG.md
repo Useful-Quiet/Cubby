@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.5.7 — final migration-validation candidate (unpublished)
+## 0.5.7 — final migration-validation release
 
 - Retain 0.5.6 application behavior; increment assembly/file version solely to test a real newer-version update from the corrected 0.5.6 updater.
 - Add explicit newer-than-0.5.6 metadata regression coverage; preserve headers, repository/package security, installer, settings, Cubbies, shortcuts and recovery.
-- Destination candidate run 49942692480 passed compilation, all 216 checks, actual package/source/manifest verification, upload and source-tag reservation. Exact evidence/digests recorded in PROJECT.md; owner reports installed 0.5.7 looks good and approves proceeding; exact-artifact publication requested. Actual 0.5.6-to-0.5.7 update and preservation/latest checks required before closing step 16.
+- Destination candidate run 49942692480 passed compilation, all 216 checks, actual package/source/manifest verification, upload and source-tag reservation. Exact evidence/digests recorded in PROJECT.md; owner reports installed 0.5.7 looks good and approves proceeding; exact-artifact publication succeeded in run 49943537013 without recompilation; both asset digests and exact source tag independently verified. Actual 0.5.6-to-0.5.7 update and preservation/latest checks required before closing step 16.
 
 
 ## 0.5.6 — post-migration updater recovery
