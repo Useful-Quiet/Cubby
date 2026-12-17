@@ -1,6 +1,6 @@
 # Cubby — current project context
 
-Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication requested. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
+Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication succeeded; minimal 0.5.7 candidate in preparation. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
 
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
@@ -17,7 +17,7 @@ Baseline: canonical main 3c2d8cc58505299e78fe74ded8c7f107a7d7ad94, latest stable
 
 Preparation validation: source review only. Local command execution failed at process startup (CreateProcessWithLogonW error 1920); no local compilation/tests or desktop inspection claimed. One explicit candidate-only release-request on main successfully exercised destination Windows compilation, existing and new regression tests, actual package/manifest/source verification, immutable artifact upload and guarded source-tag reservation. No publish request change; latest release remains 0.5.5. Exact candidate installed acceptance remains pending.
 
-After owner accepts installed 0.5.6, promote that exact artifact without rebuilding. Then install/reuse 0.5.5 and exercise Check for updates to download/install published 0.5.6, confirm displayed version, retained settings/Cubbies/managed shortcuts/recovery and subsequent latest check. 0.5.5 failed with observed 403; owner explicitly approved verified manual 0.5.6 recovery without uninstalling, then a minimal 0.5.7 to prove the corrected updater. Installed acceptance is still required before publishing each artifact. Same-version checks and fixture tests do not close step 16. Defer unrelated work.
+Owner has accepted the installed 0.5.6 recovery. Publish its exact artifact, then use corrected 0.5.6 to install the subsequent accepted/published 0.5.7 and verify version, preserved data and latest check. Do not retry broken 0.5.5 as the successful updater baseline. 0.5.5 failed with observed 403; owner explicitly approved verified manual 0.5.6 recovery without uninstalling, then a minimal 0.5.7 to prove the corrected updater. Installed acceptance is still required before publishing each artifact. Same-version checks and fixture tests do not close step 16. Defer unrelated work.
 
 
 ### Step 16 candidate evidence — 2026-12-16 Central
@@ -32,7 +32,7 @@ After owner accepts installed 0.5.6, promote that exact artifact without rebuild
 | Outer artifact SHA-256 | `7bc45f41e0a83a58dfe64bfbde1066deaaf59278188ef48b834a04e260d47992` |
 | Cubby-0.5.6.zip SHA-256 | `a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c` |
 | SHA256SUMS.txt SHA-256 | `f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8` |
-| Acceptance / publication | 0.5.6 not yet accepted or published; 0.5.7 not prepared or reserved |
+| Acceptance / publication | 0.5.6 installed recovery confirmed and published; 0.5.7 candidate in preparation |
 
 Verified changed paths are only updater header application, version metadata, focused tests, release request/notes and documentation. No installer, managed shortcut, recovery or data implementation changes. Automated HTTP probes inspect actual request objects without sending external network traffic; they do not establish installed updater success.
 
@@ -136,3 +136,9 @@ At the publication checkpoint the compatibility-release gate was complete. The s
 ## 0.5.6 acceptance and publication request
 
 Owner reports installed 0.5.6 resolved HTTP 403 and instructed proceeding in response to the candidate acceptance/publication handoff. Treat this as installed acceptance and publication authorization, without inventing separate settings/recovery observations. Request promotes exact source 3f084fe339723a050c412c1d1d07315851bdd60e from run 49941744184/artifact 17065930345 with recorded outer and both asset digests. No rebuild. Proceed next with the approved minimal 0.5.7 candidate; obtain its installed acceptance before publication, then test a real 0.5.6-to-0.5.7 update and explicit preservation/latest checks. Step 16 remains open.
+
+## 0.5.6 verified publication / 0.5.7 candidate
+
+[Publication run 49942463966](https://github.com/Useful-Quiet/Cubby/actions/runs/49942463966) succeeded without recompilation. Independent API verification: latest stable v0.5.6, release ID 485655339; Cubby-0.5.6.zip 9,676,385 bytes, SHA-256 a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c; SHA256SUMS.txt 83 bytes, SHA-256 f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8. Both match accepted artifact 17065930345. Exact lightweight tag remains at accepted source 3f084fe339723a050c412c1d1d07315851bdd60e. Owner confirms 403 resolved; no separate data/recovery observations asserted.
+
+0.5.7 is the already-approved minimal final migration candidate: application change is assembly/file version only; retain 0.5.6 per-request headers, updater security, installer, data, shortcuts and recovery. Add an explicit newer-than-0.5.6 metadata regression case. One explicit candidate-only request exercises destination build/tests/package/reservation. No publication request change; 0.5.7 requires installed acceptance before promotion. After that acceptance/publication, return to verified 0.5.6 without uninstalling, then use Check for updates to install 0.5.7. Confirm running version, settings/Cubbies/managed shortcuts/recovery and subsequent latest result. Step 16 remains open; unrelated features deferred.

@@ -334,6 +334,7 @@ class FolderFeatureTests
         var mismatched=new GitHubUpdater.Update { Version=new Version(99,0,0),Asset=update.Asset };
         bool wrongVersion=false;try{GitHubUpdater.Stage(updateZip,mismatched,Path.Combine(work,"wrong-version"));}catch(IOException){wrongVersion=true;}Check(wrongVersion&&!File.Exists(Path.Combine(work,"wrong-version","Cubby.exe")),"Updater rejects and removes mismatched executable");
         Check(GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,5,5,0))!=null,"Migration candidate metadata selects a genuinely newer version than installed 0.5.5");
+        Check(GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,5,6,0))!=null,"Final migration candidate is newer than the corrected 0.5.6 updater");
         string staged=GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"staged-update"));
         Check(File.Exists(staged)&&!File.Exists(Path.Combine(work,"ignored.txt")),"Verified update extracts only the executable to a fixed safe filename");
         updateZip[0]^=1;updateRejected=false;try{GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"corrupt-update"));}catch(IOException){updateRejected=true;}
