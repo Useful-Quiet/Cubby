@@ -1,5 +1,9 @@
 # Changelog
 
+## Repository migration — documentation/verification only
+
+- Owner transferred Cubby to Useful-Quiet/Cubby after reporting the installed 0.5.5 updater check correctly showed latest. Coordinator verified stable repository ID, unchanged pre-transfer source, six releases/twelve asset fingerprints and six tag targets, legacy redirects, canonical latest release and active workflows. No app/version, build request, release or data changes. Destination CI and installed newer-version update acceptance remain step 16.
+
 ## 0.5.5 — migration compatibility release
 
 - Separate candidate-only builds from explicit accepted-artifact publication. Verify repository/workflow/run/artifact identity, both asset digests, package/source manifests and exact source tag; publish unchanged bytes without recompilation.

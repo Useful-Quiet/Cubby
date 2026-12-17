@@ -2,7 +2,12 @@
 
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
-## Verified state — 2026-12-15
+## Repository migration — 2026-12-16 Central
+Owner confirmed installed 0.5.5 Check for updates reported latest before transfer, then manually transferred ownership to **[Useful-Quiet/Cubby](https://github.com/Useful-Quiet/Cubby)**. Coordinator verified unchanged public repository ID 1495425085, pre-transfer main 78fd498aa391d61f404663f930e99279abcbb8e3, all 6 release IDs/12 asset fingerprints and 6 lightweight tag targets against private Standards inventory. Legacy repository/release lookups return permanent redirects by stable ID; canonical latest stable [v0.5.5](https://github.com/Useful-Quiet/Cubby/releases/tag/v0.5.5) retains both asset IDs, sizes and digests. Admin/push access retained, both Actions workflows active, all 8 historical runs completed, accepted candidate artifact 16965094329 unexpired. No application rebuild, binary rehash or post-transfer Windows test performed in this coordinator review.
+
+**Next: step 16 in Cubby chat.** Verify installed 0.5.5 after transfer (displayed version, settings, folders, shortcut preservation/restoration, safe recovery and updater check). Cubby 0.5.5 sets User-Agent/Accept once on reused WebClient; source-side check worked per owner, but Tempo 0.2.5 showed HTTP 403 with a similar pattern. Evaluate per-request header correction and regression tests for successive requests under a narrowly scoped owner-approved newer migration-validation candidate, e.g. 0.5.6; preserve security/data/recovery contracts. Verify actual destination Actions build/tests/package/reservation, explicit installed acceptance and exact artifact promotion; then demonstrate real newer-version upgrade from 0.5.5 with settings, Cubbies, shortcuts and recovery records preserved, and verify latest check. If 0.5.5 update fails, use approved verified manual upgrade without uninstalling, then validate the corrected updater with a subsequent minimal release, as in Tempo. Do not claim same-version check proves download/install. Report evidence in PROJECT.md and CHANGELOG.md to framework chat. Defer unrelated features until step 16 passes.
+
+## Verified pre-transfer state — 2026-12-15
 
 | Item | Evidence / status |
 | --- | --- |
@@ -95,4 +100,4 @@ Independent GitHub API verification confirmed release ID 484309840 is latest sta
 
 Both digests match the explicitly accepted artifact's assets. Lightweight v0.5.5 still points directly to accepted source `b787566d42e5b7eeb24269bf91c730c7616ca41d`. Existing v0.5.4 release assets retain their original sizes/digests. Owner-reported settings, folders, shortcut moves and recovery work correctly. No repository ownership, permissions, credentials or application data changed.
 
-Cubby's compatibility-release gate is complete. Full transfer readiness still requires the coordinator's destination/access/organization-policy and checkpoint review. No transfer performed. After transfer, validate an actual newer-version update with data preservation; a same-version check is insufficient.
+At the publication checkpoint the compatibility-release gate was complete. The subsequent owner transfer and coordinator verification are recorded above; actual newer-version update validation remains pending.
