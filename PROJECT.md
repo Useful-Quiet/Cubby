@@ -1,6 +1,6 @@
 # Cubby — current project context
 
-Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication succeeded; minimal 0.5.7 candidate in preparation. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
+Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication succeeded; 0.5.7 candidate passed all 216 checks, package verification and source-tag reservation; awaiting installed acceptance before publication. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
 
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
@@ -32,11 +32,11 @@ Owner has accepted the installed 0.5.6 recovery. Publish its exact artifact, the
 | Outer artifact SHA-256 | `7bc45f41e0a83a58dfe64bfbde1066deaaf59278188ef48b834a04e260d47992` |
 | Cubby-0.5.6.zip SHA-256 | `a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c` |
 | SHA256SUMS.txt SHA-256 | `f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8` |
-| Acceptance / publication | 0.5.6 installed recovery confirmed and published; 0.5.7 candidate in preparation |
+| Acceptance / publication | 0.5.6 installed recovery confirmed and published; 0.5.7 built and reserved, installed acceptance/publication pending |
 
 Verified changed paths are only updater header application, version metadata, focused tests, release request/notes and documentation. No installer, managed shortcut, recovery or data implementation changes. Automated HTTP probes inspect actual request objects without sending external network traffic; they do not establish installed updater success.
 
-Next owner action: install this exact verified 0.5.6 candidate without uninstalling, confirm running 0.5.6, successful Check for updates, retained settings/Cubbies/shortcuts/recovery, and explicitly accept publication. Then execute the already-approved sequence: exact-artifact 0.5.6 promotion; minimal 0.5.7 candidate and separate installed acceptance; publish its exact artifact; prove 0.5.6-to-0.5.7 download/install and subsequent latest check with preservation of application data and recovery. Keep a verified 0.5.6 installer for switching back before the final updater test. No extra scope approvals needed for that defined sequence; publication still requires acceptance. Step 16 remains open; unrelated features deferred.
+Historical next action at the 0.5.6 candidate checkpoint: install that exact verified 0.5.6 candidate without uninstalling, confirm running 0.5.6, successful Check for updates, retained settings/Cubbies/shortcuts/recovery, and explicitly accept publication. Then execute the already-approved sequence: exact-artifact 0.5.6 promotion; minimal 0.5.7 candidate and separate installed acceptance; publish its exact artifact; prove 0.5.6-to-0.5.7 download/install and subsequent latest check with preservation of application data and recovery. Keep a verified 0.5.6 installer for switching back before the final updater test. No extra scope approvals needed for that defined sequence; publication still requires acceptance. Step 16 remains open; unrelated features deferred.
 
 ## Verified pre-transfer state — 2026-12-15
 
@@ -142,3 +142,19 @@ Owner reports installed 0.5.6 resolved HTTP 403 and instructed proceeding in res
 [Publication run 49942463966](https://github.com/Useful-Quiet/Cubby/actions/runs/49942463966) succeeded without recompilation. Independent API verification: latest stable v0.5.6, release ID 485655339; Cubby-0.5.6.zip 9,676,385 bytes, SHA-256 a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c; SHA256SUMS.txt 83 bytes, SHA-256 f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8. Both match accepted artifact 17065930345. Exact lightweight tag remains at accepted source 3f084fe339723a050c412c1d1d07315851bdd60e. Owner confirms 403 resolved; no separate data/recovery observations asserted.
 
 0.5.7 is the already-approved minimal final migration candidate: application change is assembly/file version only; retain 0.5.6 per-request headers, updater security, installer, data, shortcuts and recovery. Add an explicit newer-than-0.5.6 metadata regression case. One explicit candidate-only request exercises destination build/tests/package/reservation. No publication request change; 0.5.7 requires installed acceptance before promotion. After that acceptance/publication, return to verified 0.5.6 without uninstalling, then use Check for updates to install 0.5.7. Confirm running version, settings/Cubbies/managed shortcuts/recovery and subsequent latest result. Step 16 remains open; unrelated features deferred.
+
+## 0.5.7 candidate validation — 2026-12-16 Central
+
+[Destination run 49942692480](https://github.com/Useful-Quiet/Cubby/actions/runs/49942692480) passed compilation, 19 release infrastructure tests, 36 shortcut/recovery checks and 161 folder/updater checks (216 total). Real package verification, source manifest, artifact upload and guarded reservation succeeded. Independently verified lightweight v0.5.7 points directly to candidate source 1fe014985f9b627320ad0a184bc6cb5751326510. Compared changed paths: application code differs from 0.5.6 only in two assembly/file version attributes, with one added metadata regression and supporting release/docs changes. Updater/installer/data/recovery behavior unchanged.
+
+| Accepted-artifact promotion field | Candidate evidence (not yet accepted) |
+| --- | --- |
+| Repository / workflow IDs | 1495425085 / 454467826 |
+| Run / artifact IDs | 49942692480 / 17064894189 |
+| Source SHA | 1fe014985f9b627320ad0a184bc6cb5751326510 |
+| Artifact | [Cubby-release-package](https://github.com/Useful-Quiet/Cubby/actions/runs/49942692480/artifacts/17064894189), 9,679,054 bytes; unexpired, expires 2027-03-17 UTC |
+| Outer artifact SHA-256 | 5585d85019ffd24947734e26f530f382844936c56c72e8c7541a7a615303db8b |
+| Cubby-0.5.7.zip SHA-256 | f2891ff5b77e32d1ea3075b1bddc494b1ec9ff92f6aaa1b3a8fa95b8f59f63b8 |
+| SHA256SUMS.txt SHA-256 | 52312c17c92f9b318fe7da353435dd28e5af1f98c74a4b94a0fe38d60f4b4719 |
+
+Next: owner manually installs this 0.5.7 candidate without uninstalling, verifies displayed version, update check, retained settings/Cubbies/shortcuts/recovery and gives installed acceptance/publication approval. After exact-artifact publication, use the retained verified 0.5.6 installer to return to the corrected older version without uninstalling, then run Check for updates to install 0.5.7 and explicitly confirm data/recovery preservation and subsequent latest check. These owner observations are still pending. Same-version checks do not close migration. No further build, credentials, access changes, ownership operations or unrelated features.

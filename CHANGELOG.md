@@ -4,7 +4,7 @@
 
 - Retain 0.5.6 application behavior; increment assembly/file version solely to test a real newer-version update from the corrected 0.5.6 updater.
 - Add explicit newer-than-0.5.6 metadata regression coverage; preserve headers, repository/package security, installer, settings, Cubbies, shortcuts and recovery.
-- Candidate destination validation and installed acceptance pending; no publication authorized until acceptance. Actual 0.5.6-to-0.5.7 update and preservation/latest checks required before closing step 16.
+- Destination candidate run 49942692480 passed compilation, all 216 checks, actual package/source/manifest verification, upload and source-tag reservation. Exact evidence/digests recorded in PROJECT.md; installed acceptance pending and no publication authorized until acceptance. Actual 0.5.6-to-0.5.7 update and preservation/latest checks required before closing step 16.
 
 
 ## 0.5.6 — post-migration updater recovery
