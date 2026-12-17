@@ -73,10 +73,22 @@ static class GitHubUpdater
             return output;
         }
     }
-    sealed class Client : WebClient
+    internal class Client : WebClient
     {
         protected override WebRequest GetWebRequest(Uri address)
-        {var request=base.GetWebRequest(address);request.Timeout=20000;return request;}
+        {
+            var request=base.GetWebRequest(address);
+            request.Timeout=20000;
+            // WebClient consumes restricted headers when constructing a request.
+            // Apply them to every actual HTTP request, including successive downloads.
+            var http=request as HttpWebRequest;
+            if(http!=null)
+            {
+                http.UserAgent="Cubby/"+typeof(GitHubUpdater).Assembly.GetName().Version;
+                http.Accept="application/vnd.github+json";
+            }
+            return request;
+        }
     }
     static bool Alive(IWin32Window owner)
     {var control=owner as Control;return control==null||(!control.IsDisposed&&!control.Disposing);}
@@ -93,8 +105,6 @@ static class GitHubUpdater
             ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
             using(var client=new Client())
             {
-                client.Headers[HttpRequestHeader.UserAgent]="Cubby/"+typeof(GitHubUpdater).Assembly.GetName().Version;
-                client.Headers[HttpRequestHeader.Accept]="application/vnd.github+json";
                 string identityJson=await WithTimeout(client.DownloadStringTaskAsync(IdentityApi),client);
                 string repository=ValidateIdentity(identityJson);
                 // Stable numeric identity resolves to the current authorized owner before and after transfer.

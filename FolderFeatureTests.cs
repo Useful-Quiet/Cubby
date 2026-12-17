@@ -7,6 +7,10 @@ using System.Windows.Forms;
 
 class FolderFeatureTests
 {
+    sealed class UpdateRequestProbe : GitHubUpdater.Client
+    {
+        public System.Net.HttpWebRequest Request(string url) { return (System.Net.HttpWebRequest)GetWebRequest(new Uri(url)); }
+    }
     static int checks;
     static void Check(bool value, string label) { if (!value) throw new Exception(label); checks++; }
     class TestFolder : FolderForm
@@ -269,6 +273,19 @@ class FolderFeatureTests
         File.WriteAllText(observed,"new Cubby");journal.Remember(journalId,observed,new[]{recoveryShortcut});
         string recycleFolder=Path.Combine(work,"$Recycle.Bin","fixture");Directory.CreateDirectory(recycleFolder);string recycled=Path.Combine(recycleFolder,"recycled.appfolder");File.Move(observed,recycled);
         Check(DesktopRecovery.TryRecover(journal,journal.Read(journalId),recycled,TimeSpan.FromSeconds(5)),"A Recycle Bin move restores shortcuts even though the Cubby bytes still exist");
+        using(var client=new UpdateRequestProbe())
+        {
+            foreach(string url in new[]{"https://api.github.com/repositories/1495425085","https://api.github.com/repos/Useful-Quiet/Cubby/releases/latest","https://github.com/Useful-Quiet/Cubby/releases/download/v0.5.6/Cubby-0.5.6.zip"})
+            {
+                // Each request must be independent of headers left on the reusable client.
+                client.Headers.Clear();
+                var request=client.Request(url);
+                Check(request.UserAgent=="Cubby/"+typeof(GitHubUpdater).Assembly.GetName().Version,"Updater User-Agent applied to successive actual request "+url);
+                Check(request.Accept=="application/vnd.github+json","Updater Accept applied to successive actual request "+url);
+                Check(request.Timeout==20000,"Updater preserves timeout on successive request "+url);
+                request.Abort();
+            }
+        }
         string releaseVersion=Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
         Func<byte[],string> digest=bytes=>{using(var sha=System.Security.Cryptography.SHA256.Create())return "sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();};
@@ -316,6 +333,7 @@ class FolderFeatureTests
         update=GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,4,2,0));
         var mismatched=new GitHubUpdater.Update { Version=new Version(99,0,0),Asset=update.Asset };
         bool wrongVersion=false;try{GitHubUpdater.Stage(updateZip,mismatched,Path.Combine(work,"wrong-version"));}catch(IOException){wrongVersion=true;}Check(wrongVersion&&!File.Exists(Path.Combine(work,"wrong-version","Cubby.exe")),"Updater rejects and removes mismatched executable");
+        Check(GitHubUpdater.Parse(serializer.Serialize(release),new Version(0,5,5,0))!=null,"Migration candidate metadata selects a genuinely newer version than installed 0.5.5");
         string staged=GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"staged-update"));
         Check(File.Exists(staged)&&!File.Exists(Path.Combine(work,"ignored.txt")),"Verified update extracts only the executable to a fixed safe filename");
         updateZip[0]^=1;updateRejected=false;try{GitHubUpdater.Stage(updateZip,update,Path.Combine(work,"corrupt-update"));}catch(IOException){updateRejected=true;}

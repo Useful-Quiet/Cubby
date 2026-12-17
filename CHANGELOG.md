@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.6 — post-migration validation candidate (unpublished)
+
+- Apply User-Agent and Accept to each actual updater HTTP request, adapting Tempo's proven correction for reusable WebClient restricted headers; preserve timeout and updater security checks.
+- Add successive identity/release/package request-header probes and explicit newer-version metadata selection from 0.5.5 to existing regression tests.
+- Preserve settings, Cubbies, managed shortcuts, recovery, installer behavior and data paths. No unrelated features.
+- Destination build/package/tag-reservation validation and installed acceptance pending at preparation. Do not publish until owner acceptance; actual newer-version update remains required to close migration.
+
+
 ## Repository migration — documentation/verification only
 
 - Owner transferred Cubby to Useful-Quiet/Cubby after reporting the installed 0.5.5 updater check correctly showed latest. Coordinator verified stable repository ID, unchanged pre-transfer source, six releases/twelve asset fingerprints and six tag targets, legacy redirects, canonical latest release and active workflows. No app/version, build request, release or data changes. Destination CI and installed newer-version update acceptance remain step 16.

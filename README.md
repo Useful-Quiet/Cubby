@@ -65,7 +65,7 @@ Run `test.ps1` for isolated shortcut-storage and folder-appearance tests. They d
 
 ## Versions and provenance
 
-The current source and latest published release version is **0.5.5**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
+The candidate source version is **0.5.6**; the latest published release remains **0.5.5**. Cubby began at 0.1.0, based on reviewed Prysm Folder 1.3.3 source. Earlier source stages are recorded as import commits made when this repository was established, not as original upstream history. See [CHANGELOG.md](CHANGELOG.md) and [NOTICE.md](NOTICE.md).
 
 The 0.5.3 source includes the changes since the 0.3.0 baseline, documented in CHANGELOG.md.
 

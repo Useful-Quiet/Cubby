@@ -21,8 +21,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Cubby")]
 [assembly: AssemblyProduct("Cubby")]
 [assembly: AssemblyDescription("Phone-style desktop folders with managed shortcuts")]
-[assembly: AssemblyVersion("0.5.5.0")]
-[assembly: AssemblyFileVersion("0.5.5.0")]
+[assembly: AssemblyVersion("0.5.6.0")]
+[assembly: AssemblyFileVersion("0.5.6.0")]
 
 class Item
 {
