@@ -1,5 +1,7 @@
 # Cubby — current project context
 
+Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 candidate passed all 215 checks and tag reservation; awaiting installed acceptance before publication.
+
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
 ## Repository migration — 2026-12-16 Central
@@ -11,11 +13,30 @@ Owner confirmed installed 0.5.5 Check for updates reported latest before transfe
 
 Scope: apply Tempo's proven per-request User-Agent/Accept correction to Cubby's actual HttpWebRequest creation; retain 20-second timeout and all existing identity, authorized-path, digest, size, executable-version, confirmation and staging checks. Add successive-request regression probes for identity, release metadata and package URLs, plus newer-version selection from 0.5.5. No installer, shortcut/recovery, data-path, UI or unrelated feature changes. Proposed/implemented under the owner's instruction to proceed with step 16; installed acceptance is required separately before publication.
 
-Baseline: canonical main 3c2d8cc58505299e78fe74ded8c7f107a7d7ad94, latest stable/installed baseline 0.5.5. Tempo review: current GitHubUpdater.Client applies UserAgent and Accept inside GetWebRequest rather than assigning WebClient.Headers once; tests probe successive actual HttpWebRequest objects. Cubby had the older once-per-client pattern. This establishes a relevant correction, not an observed Cubby 403. Owner post-transfer 0.5.5 behavior requested and pending at preparation.
+Baseline: canonical main 3c2d8cc58505299e78fe74ded8c7f107a7d7ad94, latest stable/installed baseline 0.5.5. Tempo review: current GitHubUpdater.Client applies UserAgent and Accept inside GetWebRequest rather than assigning WebClient.Headers once; tests probe successive actual HttpWebRequest objects. Cubby had the older once-per-client pattern. This establishes a relevant correction, not an observed Cubby 403. Owner subsequently supplied a screenshot of installed 0.5.5 returning HTTP (403) Forbidden after transfer (the accompanying text called it 404; the screenshot is authoritative for the displayed error). Do not claim 0.5.5 completed an update. Data retention/restoration observations remain to be confirmed during candidate acceptance.
 
-Preparation validation: source review only. Local command execution failed at process startup (CreateProcessWithLogonW error 1920); no local compilation/tests or desktop inspection claimed. One explicit candidate-only release-request on main will exercise destination Windows compilation, existing regression tests, actual package/manifest/source verification, immutable artifact upload and guarded source-tag reservation. No publish request change; latest release remains 0.5.5. Await run evidence and exact candidate installed acceptance.
+Preparation validation: source review only. Local command execution failed at process startup (CreateProcessWithLogonW error 1920); no local compilation/tests or desktop inspection claimed. One explicit candidate-only release-request on main successfully exercised destination Windows compilation, existing and new regression tests, actual package/manifest/source verification, immutable artifact upload and guarded source-tag reservation. No publish request change; latest release remains 0.5.5. Exact candidate installed acceptance remains pending.
 
-After owner accepts installed 0.5.6, promote that exact artifact without rebuilding. Then install/reuse 0.5.5 and exercise Check for updates to download/install published 0.5.6, confirm displayed version, retained settings/Cubbies/managed shortcuts/recovery and subsequent latest check. If 0.5.5 fails, record the actual error and obtain approval for a verified manual upgrade without uninstalling, followed by a subsequent minimal release to prove the corrected updater. Same-version checks and fixture tests do not close step 16. Defer unrelated work.
+After owner accepts installed 0.5.6, promote that exact artifact without rebuilding. Then install/reuse 0.5.5 and exercise Check for updates to download/install published 0.5.6, confirm displayed version, retained settings/Cubbies/managed shortcuts/recovery and subsequent latest check. 0.5.5 failed with observed 403; owner explicitly approved verified manual 0.5.6 recovery without uninstalling, then a minimal 0.5.7 to prove the corrected updater. Installed acceptance is still required before publishing each artifact. Same-version checks and fixture tests do not close step 16. Defer unrelated work.
+
+
+### Step 16 candidate evidence — 2026-12-16 Central
+
+| Evidence | Result |
+| --- | --- |
+| Source / reserved lightweight tag | `3f084fe339723a050c412c1d1d07315851bdd60e`; v0.5.6 independently verified at that exact commit |
+| Destination Actions | [Run 49941744184](https://github.com/Useful-Quiet/Cubby/actions/runs/49941744184): build and reserve-tag jobs succeeded |
+| Automated checks | Compilation; 19 release infrastructure tests, 36 shortcut/recovery checks and 160 folder/updater checks (215 total), including nine successive-request header/timeout probes and newer-than-0.5.5 metadata selection |
+| Real package validation | Complete checksum manifest, source marker and archive shape verified before upload |
+| Candidate artifact | [17065930345](https://github.com/Useful-Quiet/Cubby/actions/runs/49941744184/artifacts/17065930345), Cubby-release-package; 9,677,209 bytes; unexpired, expires 2027-03-17 UTC |
+| Outer artifact SHA-256 | `7bc45f41e0a83a58dfe64bfbde1066deaaf59278188ef48b834a04e260d47992` |
+| Cubby-0.5.6.zip SHA-256 | `a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c` |
+| SHA256SUMS.txt SHA-256 | `f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8` |
+| Acceptance / publication | 0.5.6 not yet accepted or published; 0.5.7 not prepared or reserved |
+
+Verified changed paths are only updater header application, version metadata, focused tests, release request/notes and documentation. No installer, managed shortcut, recovery or data implementation changes. Automated HTTP probes inspect actual request objects without sending external network traffic; they do not establish installed updater success.
+
+Next owner action: install this exact verified 0.5.6 candidate without uninstalling, confirm running 0.5.6, successful Check for updates, retained settings/Cubbies/shortcuts/recovery, and explicitly accept publication. Then execute the already-approved sequence: exact-artifact 0.5.6 promotion; minimal 0.5.7 candidate and separate installed acceptance; publish its exact artifact; prove 0.5.6-to-0.5.7 download/install and subsequent latest check with preservation of application data and recovery. Keep a verified 0.5.6 installer for switching back before the final updater test. No extra scope approvals needed for that defined sequence; publication still requires acceptance. Step 16 remains open; unrelated features deferred.
 
 ## Verified pre-transfer state — 2026-12-15
 

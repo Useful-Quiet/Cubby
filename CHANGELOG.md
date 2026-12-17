@@ -5,7 +5,8 @@
 - Apply User-Agent and Accept to each actual updater HTTP request, adapting Tempo's proven correction for reusable WebClient restricted headers; preserve timeout and updater security checks.
 - Add successive identity/release/package request-header probes and explicit newer-version metadata selection from 0.5.5 to existing regression tests.
 - Preserve settings, Cubbies, managed shortcuts, recovery, installer behavior and data paths. No unrelated features.
-- Destination build/package/tag-reservation validation and installed acceptance pending at preparation. Do not publish until owner acceptance; actual newer-version update remains required to close migration.
+- Destination run 49941744184 passed compilation, all 215 checks, actual package/manifest/source verification, upload and guarded reservation of v0.5.6 at source 3f084fe339723a050c412c1d1d07315851bdd60e. Exact digests recorded in PROJECT.md.
+- Observed installed 0.5.5 HTTP 403 after transfer. Owner approved manual verified 0.5.6 recovery without uninstalling and a subsequent minimal 0.5.7 to prove the corrected updater. 0.5.6 installed acceptance/publication remain pending; migration validation is open and unrelated features deferred.
 
 
 ## Repository migration — documentation/verification only
