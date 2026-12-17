@@ -2,15 +2,15 @@
   "repository_id": 1495425085,
   "accepted": true,
   "accepted_by": "David Lee",
-  "version": "0.5.6",
-  "source_sha": "3f084fe339723a050c412c1d1d07315851bdd60e",
+  "version": "0.5.7",
+  "source_sha": "1fe014985f9b627320ad0a184bc6cb5751326510",
   "workflow_id": 454467826,
-  "run_id": 49941744184,
-  "artifact_id": 17065930345,
-  "artifact_digest": "sha256:7bc45f41e0a83a58dfe64bfbde1066deaaf59278188ef48b834a04e260d47992",
+  "run_id": 49942692480,
+  "artifact_id": 17064894189,
+  "artifact_digest": "sha256:5585d85019ffd24947734e26f530f382844936c56c72e8c7541a7a615303db8b",
   "asset_digests": {
-    "Cubby-0.5.6.zip": "sha256:a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c",
-    "SHA256SUMS.txt": "sha256:f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8"
+    "Cubby-0.5.7.zip": "sha256:f2891ff5b77e32d1ea3075b1bddc494b1ec9ff92f6aaa1b3a8fa95b8f59f63b8",
+    "SHA256SUMS.txt": "sha256:52312c17c92f9b318fe7da353435dd28e5af1f98c74a4b94a0fe38d60f4b4719"
   },
-  "notes": "Post-migration updater validation release. Applies Cubby's User-Agent and Accept headers to every HTTP request, preserving repository identity, authorized paths, HTTPS, size, SHA-256 and executable-version verification.\n\nSettings, Cubbies, managed shortcuts and recovery records retain their existing locations and behavior. Extract the ZIP and run Cubby.exe to upgrade without uninstalling, or use Check for updates. The executable is unsigned.\n\nOlder clients encountering update errors may require a verified manual upgrade. Actual newer-version installation and data-preservation validation are tracked separately from same-version checks.\n"
+  "notes": "Final post-migration updater validation release. Application behavior remains the same as 0.5.6; the version increment supplies a newer verified package for testing the corrected updater's complete download and installation path.\n\nPreserves per-request HTTP headers, repository identity and authorized paths, HTTPS, package size, SHA-256 and executable-version checks. Settings, Cubbies, managed shortcuts and recovery records retain their existing locations and behavior. Upgrade without uninstalling. The executable is unsigned.\n\nClients affected by 0.5.5 HTTP 403 need a verified manual upgrade; 0.5.6 is the corrected updater baseline for final validation.\n"
 }
