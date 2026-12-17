@@ -2,15 +2,15 @@
   "repository_id": 1495425085,
   "accepted": true,
   "accepted_by": "David Lee",
-  "version": "0.5.5",
-  "source_sha": "b787566d42e5b7eeb24269bf91c730c7616ca41d",
+  "version": "0.5.6",
+  "source_sha": "3f084fe339723a050c412c1d1d07315851bdd60e",
   "workflow_id": 454467826,
-  "run_id": 49724693903,
-  "artifact_id": 16965094329,
-  "artifact_digest": "sha256:63880f6e19558c97a5363820bc6e62adb04d8e310b993debf420902caf086768",
+  "run_id": 49941744184,
+  "artifact_id": 17065930345,
+  "artifact_digest": "sha256:7bc45f41e0a83a58dfe64bfbde1066deaaf59278188ef48b834a04e260d47992",
   "asset_digests": {
-    "Cubby-0.5.5.zip": "sha256:c1a0c343552cf74f1c6ca4e4ebf0da36c9a6cc1ac4046c8bb7c8b1804e3f96ee",
-    "SHA256SUMS.txt": "sha256:a862bb5076f688123d3c9b20e33b0211bdc97cdebac6ea38f6007a33343e0a13"
+    "Cubby-0.5.6.zip": "sha256:a3c17d7b584af8c5c1ff31902141b6cc521c72965eaa2d6239cced540c09ad8c",
+    "SHA256SUMS.txt": "sha256:f221392110df570ced1df4e529c8a82d277d688e56a81e3523e3619b164195a8"
   },
-  "notes": "Supports the authorized repository transition from dlee0864/Cubby to Useful-Quiet/Cubby. Checks the stable GitHub repository identity and accepts update assets only from those two repository paths, preserving HTTPS, package size, SHA-256 and executable-version verification.\n\nSettings, managed shortcuts, recovery records and application data retain their existing locations and behavior. Extract the ZIP and run Cubby.exe to upgrade, or use Check for updates. The executable is unsigned.\n\nInstall this compatibility version before repository transfer. Older clients that skip it may require a manual upgrade using a verified installer. Actual post-transfer update installation remains a separate migration acceptance step.\n"
+  "notes": "Post-migration updater validation release. Applies Cubby's User-Agent and Accept headers to every HTTP request, preserving repository identity, authorized paths, HTTPS, size, SHA-256 and executable-version verification.\n\nSettings, Cubbies, managed shortcuts and recovery records retain their existing locations and behavior. Extract the ZIP and run Cubby.exe to upgrade without uninstalling, or use Check for updates. The executable is unsigned.\n\nOlder clients encountering update errors may require a verified manual upgrade. Actual newer-version installation and data-preservation validation are tracked separately from same-version checks.\n"
 }

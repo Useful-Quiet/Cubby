@@ -1,6 +1,6 @@
 # Cubby — current project context
 
-Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 candidate passed all 215 checks and tag reservation; awaiting installed acceptance before publication.
+Current checkpoint: step 16 in progress. Installed baseline 0.5.5 returns HTTP 403 after transfer. Owner approved manual recovery through 0.5.6 followed by minimal 0.5.7 updater validation. 0.5.6 passed all 215 checks and tag reservation. Owner confirms installed 0.5.6 resolved HTTP 403 and authorized proceeding; exact-artifact publication requested. Individual data/recovery observations were not separately supplied. Minimal 0.5.7 validation remains approved.
 
 GitHub is the persistent source of truth. Start each cycle with [AGENTS.md](AGENTS.md) and the [shared instructions](https://github.com/Useful-Quiet/Standards/blob/main/AGENTS.md); retrieve other guidance and source selectively. Maintain this document and CHANGELOG.md with each cycle. Do not store chat transcripts or personal data.
 
@@ -132,3 +132,7 @@ Independent GitHub API verification confirmed release ID 484309840 is latest sta
 Both digests match the explicitly accepted artifact's assets. Lightweight v0.5.5 still points directly to accepted source `b787566d42e5b7eeb24269bf91c730c7616ca41d`. Existing v0.5.4 release assets retain their original sizes/digests. Owner-reported settings, folders, shortcut moves and recovery work correctly. No repository ownership, permissions, credentials or application data changed.
 
 At the publication checkpoint the compatibility-release gate was complete. The subsequent owner transfer and coordinator verification are recorded above; actual newer-version update validation remains pending.
+
+## 0.5.6 acceptance and publication request
+
+Owner reports installed 0.5.6 resolved HTTP 403 and instructed proceeding in response to the candidate acceptance/publication handoff. Treat this as installed acceptance and publication authorization, without inventing separate settings/recovery observations. Request promotes exact source 3f084fe339723a050c412c1d1d07315851bdd60e from run 49941744184/artifact 17065930345 with recorded outer and both asset digests. No rebuild. Proceed next with the approved minimal 0.5.7 candidate; obtain its installed acceptance before publication, then test a real 0.5.6-to-0.5.7 update and explicit preservation/latest checks. Step 16 remains open.
